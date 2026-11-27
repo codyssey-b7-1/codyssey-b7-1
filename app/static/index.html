@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 챗봇</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- TODO(D): 가입·로그인·채팅·기록 화면 -->
+  <main>
+    <h1>AI 챗봇</h1>
+    <form id="chat-form">
+      <input id="question" maxlength="2000" placeholder="질문을 입력하세요" required>
+      <button type="submit">보내기</button>
+    </form>
+    <p id="answer" aria-live="polite"></p>
+  </main>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
