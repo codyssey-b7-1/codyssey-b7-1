@@ -1,9 +1,20 @@
+import { getToken, getUserEmail, setUnauthorizedHandler } from "/static/js/api.js";
+import { clearAuthAlert, initAuth, showAuthAlert } from "/static/js/auth.js";
 import { initTheme } from "/static/js/theme.js";
+
+const authView = document.querySelector("#auth-view");
+const appView = document.querySelector("#app-view");
+const currentUserEmail = document.querySelector("#current-user-email");
+const previewBadge = document.querySelector("#preview-badge");
 
 const sidebar = document.querySelector("#sidebar");
 const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
 const sidebarToggleBtn = document.querySelector("#sidebar-toggle-btn");
 const sidebarCloseBtn = document.querySelector("#sidebar-close-btn");
+
+function isPreviewMode() {
+  return new URLSearchParams(window.location.search).get("preview") === "1";
+}
 
 function openSidebar() {
   sidebar.classList.add("is-open");
@@ -15,19 +26,59 @@ function closeSidebar() {
   sidebarBackdrop.classList.add("hidden");
 }
 
+function showAuthView(message = "") {
+  appView.classList.add("hidden");
+  authView.classList.remove("hidden");
+  closeSidebar();
+  if (message) {
+    showAuthAlert(message, "error");
+  } else {
+    clearAuthAlert();
+  }
+}
+
+function showAppView({ email = "", preview = false } = {}) {
+  authView.classList.add("hidden");
+  appView.classList.remove("hidden");
+  previewBadge.classList.toggle("hidden", !preview);
+  currentUserEmail.textContent = preview ? "preview@codyssey.local" : (email || getUserEmail() || "로그인 사용자");
+}
+
 function initLayout() {
   sidebarToggleBtn?.addEventListener("click", openSidebar);
   sidebarCloseBtn?.addEventListener("click", closeSidebar);
   sidebarBackdrop?.addEventListener("click", closeSidebar);
+}
 
-  // ?preview=1 진입 시 채팅 레이아웃 미리보기
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("preview") === "1") {
-    document.querySelector("#auth-view")?.classList.add("hidden");
-    document.querySelector("#app-view")?.classList.remove("hidden");
-    document.querySelector("#preview-badge")?.classList.remove("hidden");
+function bootstrap() {
+  initTheme();
+  initLayout();
+
+  setUnauthorizedHandler((message) => {
+    if (!isPreviewMode()) {
+      showAuthView(message);
+    }
+  });
+
+  initAuth({
+    onAuthenticated(email) {
+      showAppView({ email });
+    },
+    onLoggedOut() {
+      showAuthView();
+    },
+  });
+
+  if (isPreviewMode()) {
+    showAppView({ preview: true });
+    return;
+  }
+
+  if (getToken()) {
+    showAppView({ email: getUserEmail() });
+  } else {
+    showAuthView();
   }
 }
 
-initTheme();
-initLayout();
+bootstrap();

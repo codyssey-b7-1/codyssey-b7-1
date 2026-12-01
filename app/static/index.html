@@ -33,12 +33,12 @@
       <form id="auth-form" class="auth-form" novalidate>
         <div class="field">
           <label for="auth-email">이메일</label>
-          <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <input id="auth-email" name="email" type="email" autocomplete="email" maxlength="255" placeholder="you@example.com" required>
         </div>
 
         <div class="field">
           <label for="auth-password">비밀번호</label>
-          <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요" minlength="6" required>
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요" minlength="8" maxlength="64" required>
         </div>
 
         <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-full">로그인</button>
