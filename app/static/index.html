@@ -30,7 +30,7 @@
 
       <div id="auth-alert" class="alert hidden" role="alert"></div>
 
-      <form id="auth-form" class="auth-form" novalidate>
+      <form id="auth-form" class="auth-form" method="post" novalidate>
         <div class="field">
           <label for="auth-email">이메일</label>
           <input id="auth-email" name="email" type="email" autocomplete="email" maxlength="255" placeholder="you@example.com" required>
@@ -113,7 +113,7 @@
       </section>
 
       <footer class="chat-composer-wrap">
-        <form id="chat-form" class="chat-composer" novalidate>
+        <form id="chat-form" class="chat-composer" method="post" novalidate>
           <textarea
             id="question"
             name="question"
