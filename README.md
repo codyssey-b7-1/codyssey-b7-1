@@ -31,7 +31,21 @@ uvicorn app.main:app --reload
 - 테스트: `pytest`
 
 ## 환경 변수
-`APP_ENV`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRE_MINUTES`, `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_SECONDS`, `AI_CONTEXT_TURNS`
+`.env.example`을 `.env`로 복사한 뒤 값을 채웁니다. `.env`는 커밋하지 않습니다.
+
+| 키 | 설명 | 기본값 |
+| --- | --- | --- |
+| `APP_ENV` | 실행 환경 이름 | `local` |
+| `DATABASE_URL` | DB 주소 | `sqlite:///./chatbot.db` |
+| `JWT_SECRET` | 로그인 토큰 서명 키 (인증 구현 후 사용) | 없음 |
+| `JWT_EXPIRE_MINUTES` | 토큰 유효 시간(분) | `60` |
+| `AI_API_KEY` | AI API 키 | 없음 |
+| `AI_BASE_URL` | OpenAI 호환 API 주소 (`https://`만 허용) | 없음 |
+| `AI_MODEL` | 사용할 모델 이름 | 없음 |
+| `AI_TIMEOUT_SECONDS` | AI 응답 대기 시간(초) | `30` |
+| `AI_CONTEXT_TURNS` | 함께 보낼 이전 대화 수 | `5` |
+
+`JWT_SECRET` 생성: `python -c "import secrets; print(secrets.token_hex(32))"`
 
 ## 프로젝트 구조
 ```text
@@ -45,7 +59,8 @@ app/
   static/        화면
 scripts/         DB 확인 SQL
 tests/           테스트
-docs/            API 명세
+docs/            API 명세, AI 클라이언트
+Dockerfile       배포 이미지
 ```
 
 ## 시스템 구조
@@ -120,7 +135,20 @@ python -c "import sqlite3,pathlib; [print(r) for r in sqlite3.connect('chatbot.d
 대화 저장 기능이 구현되기 전에는 결과가 비어 있습니다.
 
 ## 배포
-작성 예정
+Docker 이미지로 실행합니다.
+
+```bash
+docker build -t codyssey-chatbot .
+docker run -d --name chatbot --restart unless-stopped \
+  --env-file .env -e DATABASE_URL=sqlite:////data/chatbot.db \
+  -p 8000:8000 -v chatbot-data:/data codyssey-chatbot
+```
+- 상태 확인: `http://<서버 주소>:8000/health`
+- 로그 확인: `docker logs -f chatbot`
+- DB 확인: `docker exec chatbot python -c "import sqlite3,pathlib; [print(r) for r in sqlite3.connect('/data/chatbot.db').execute(pathlib.Path('scripts/check_logs.sql').read_text(encoding='utf-8'))]"`
+- DB는 `chatbot-data` 볼륨에 남습니다. 호스팅 서비스를 쓸 때도 `/data`가 유지되는 디스크인지 확인합니다.
+- **인증 구현 전에는 배포 서버에 `AI_API_KEY`를 넣지 않습니다.**
+- 서비스 URL: 배포 후 작성
 
 ## 팀 역할 및 작업 요약
 | 이름 | 역할 | 작업 요약 |

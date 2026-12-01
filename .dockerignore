@@ -1,0 +1,7 @@
+# 이미지에 필요한 파일만 보낸다. 비밀값(.env)과 로컬 DB는 들어가지 않는다.
+*
+!requirements.txt
+!app
+!scripts
+**/__pycache__
+**/*.pyc
