@@ -38,6 +38,21 @@ export function scrollToBottom() {
   chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
+async function copyToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const helper = document.createElement("textarea");
+  helper.value = text;
+  helper.style.position = "fixed";
+  helper.style.opacity = "0";
+  document.body.appendChild(helper);
+  helper.select();
+  document.execCommand("copy");
+  helper.remove();
+}
+
 export function createMessageElement({ role, text, createdAt = "", isError = false }) {
   const row = document.createElement("div");
   row.className = `message-row ${role === "user" ? "is-user" : "is-ai"}${isError ? " is-error" : ""}`;
@@ -47,11 +62,39 @@ export function createMessageElement({ role, text, createdAt = "", isError = fal
   bubble.textContent = text;
   row.appendChild(bubble);
 
-  if (createdAt) {
-    const meta = document.createElement("span");
-    meta.className = "message-meta";
-    meta.textContent = formatTimestamp(createdAt);
-    row.appendChild(meta);
+  const showCopy = role === "ai" && !isError && Boolean(text);
+  if (createdAt || showCopy) {
+    const metaRow = document.createElement("div");
+    metaRow.className = "message-meta-row";
+
+    if (createdAt) {
+      const meta = document.createElement("span");
+      meta.className = "message-meta";
+      meta.textContent = formatTimestamp(createdAt);
+      metaRow.appendChild(meta);
+    }
+
+    if (showCopy) {
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "copy-btn";
+      copyBtn.textContent = "복사";
+      copyBtn.setAttribute("aria-label", "AI 응답 복사");
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await copyToClipboard(text);
+          copyBtn.textContent = "복사됨";
+          window.setTimeout(() => {
+            copyBtn.textContent = "복사";
+          }, 1500);
+        } catch {
+          showErrorBanner("클립보드 복사에 실패했습니다.");
+        }
+      });
+      metaRow.appendChild(copyBtn);
+    }
+
+    row.appendChild(metaRow);
   }
 
   return row;

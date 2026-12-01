@@ -594,10 +594,31 @@ html, body {
   border: 1px solid var(--danger-border);
 }
 
-.message-meta {
+.message-meta-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-top: 0.25rem;
+}
+
+.message-meta {
   font-size: 0.74rem;
   color: var(--text-muted);
+}
+
+.copy-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 /* 로딩 점 애니메이션 */
