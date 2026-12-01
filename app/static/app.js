@@ -40,6 +40,7 @@ function showAuthView(message = "") {
   } else {
     clearAuthAlert();
   }
+  document.querySelector("#auth-email")?.focus();
 }
 
 function showAppView({ email = "", preview = false } = {}) {
@@ -48,12 +49,22 @@ function showAppView({ email = "", preview = false } = {}) {
   previewBadge.classList.toggle("hidden", !preview);
   currentUserEmail.textContent = preview ? "preview@codyssey.local" : (email || getUserEmail() || "로그인 사용자");
   loadSessions();
+  document.querySelector("#question")?.focus();
 }
 
 function initLayout() {
   sidebarToggleBtn?.addEventListener("click", openSidebar);
   sidebarCloseBtn?.addEventListener("click", closeSidebar);
   sidebarBackdrop?.addEventListener("click", closeSidebar);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (sidebar.classList.contains("is-open")) {
+      closeSidebar();
+    } else {
+      hideErrorBanner();
+    }
+  });
 }
 
 function bootstrap() {
