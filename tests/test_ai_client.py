@@ -1,0 +1,171 @@
+import asyncio
+import json
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.config import Settings
+from app.core.errors import AppError
+from app.main import app
+from app.services import ai
+
+
+def configure(monkeypatch, handler, **overrides):
+    values = {
+        "ai_api_key": "test-secret-not-a-real-key",
+        "ai_base_url": "https://example.test/v1",
+        "ai_model": "test-model",
+        "ai_timeout_seconds": 2,
+        "ai_context_turns": 2,
+        **overrides,
+    }
+    settings = Settings(_env_file=None, **values)
+    monkeypatch.setattr(ai, "get_settings", lambda: settings)
+    monkeypatch.setattr(ai, "_make_client", lambda timeout: httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), timeout=timeout, follow_redirects=False
+    ))
+    return settings
+
+
+def success_response():
+    return httpx.Response(200, json={"choices": [{"message": {"content": " 정상 응답 "}}]})
+
+
+@pytest.mark.parametrize("base,model", [
+    ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
+    ("https://api.groq.com/openai/v1/", "another-groq-model"),
+    ("https://generativelanguage.googleapis.com/v1beta/openai/", "gemini-example"),
+    ("https://openrouter.ai/api/v1", "provider/example-model:free"),
+    ("https://api.openai.com/v1/chat/completions", "openai-example"),
+])
+def test_provider_and_model_switch(monkeypatch, base, model):
+    def handler(request):
+        expected = base.rstrip("/")
+        if not expected.endswith("/chat/completions"):
+            expected += "/chat/completions"
+        assert str(request.url) == expected
+        assert request.method == "POST"
+        assert request.headers["authorization"] == "Bearer test-secret-not-a-real-key"
+        payload = json.loads(request.content)
+        assert payload["model"] == model
+        assert payload["messages"] == [{"role": "user", "content": "안녕"}]
+        return success_response()
+
+    configure(monkeypatch, handler, ai_base_url=base, ai_model=model)
+    assert asyncio.run(ai.generate_answer("안녕", [])) == "정상 응답"
+
+
+@pytest.mark.parametrize("turns", [0, 2])
+def test_context_limit_and_order(monkeypatch, turns):
+    history = [("old-q", "old-a"), ("q1", "a1"), ("q2", "a2")]
+
+    def handler(request):
+        messages = json.loads(request.content)["messages"]
+        expected = []
+        if turns:
+            expected = [
+                {"role": "user", "content": "q1"},
+                {"role": "assistant", "content": "a1"},
+                {"role": "user", "content": "q2"},
+                {"role": "assistant", "content": "a2"},
+            ]
+        expected.append({"role": "user", "content": "new question"})
+        assert messages == expected
+        return success_response()
+
+    configure(monkeypatch, handler, ai_context_turns=turns)
+    assert asyncio.run(ai.generate_answer("new question", history)) == "정상 응답"
+
+
+@pytest.mark.parametrize("status", [401, 429, 500, 302])
+def test_upstream_http_failure(monkeypatch, caplog, status):
+    def handler(request):
+        return httpx.Response(status, json={"error": "private upstream details"},
+                              headers={"Location": "https://other.test"})
+
+    configure(monkeypatch, handler)
+    with pytest.raises(AppError) as caught:
+        asyncio.run(ai.generate_answer("private question", []))
+    assert (caught.value.status_code, caught.value.code) == (502, "AI_ERROR")
+    assert "ai_call_failure" in caplog.text
+    assert f"upstream_status={status}" in caplog.text
+    assert "private upstream details" not in caplog.text
+    assert "private question" not in caplog.text
+    assert "test-secret-not-a-real-key" not in caplog.text
+
+
+@pytest.mark.parametrize("body", [{"choices": []}, {"choices": [{"message": {"content": "  "}}]},
+                                  {"choices": [{"message": {"content": None}}]}])
+def test_invalid_response(monkeypatch, body):
+    configure(monkeypatch, lambda request: httpx.Response(200, json=body))
+    with pytest.raises(AppError) as caught:
+        asyncio.run(ai.generate_answer("안녕", []))
+    assert (caught.value.status_code, caught.value.code) == (502, "AI_ERROR")
+
+
+def test_invalid_json(monkeypatch):
+    configure(monkeypatch, lambda request: httpx.Response(200, text="not json"))
+    with pytest.raises(AppError) as caught:
+        asyncio.run(ai.generate_answer("안녕", []))
+    assert caught.value.code == "AI_ERROR"
+
+
+@pytest.mark.parametrize("failure,code,status", [
+    (httpx.ReadTimeout, "AI_TIMEOUT", 504),
+    (httpx.ConnectError, "AI_ERROR", 502),
+])
+def test_transport_failures(monkeypatch, failure, code, status):
+    def handler(request):
+        raise failure("private exception details", request=request)
+
+    configure(monkeypatch, handler)
+    with pytest.raises(AppError) as caught:
+        asyncio.run(ai.generate_answer("안녕", []))
+    assert (caught.value.status_code, caught.value.code) == (status, code)
+
+
+def test_total_timeout(monkeypatch):
+    async def handler(request):
+        await asyncio.sleep(1)
+        return success_response()
+
+    configure(monkeypatch, handler, ai_timeout_seconds=0.01)
+    with pytest.raises(AppError) as caught:
+        asyncio.run(ai.generate_answer("안녕", []))
+    assert (caught.value.status_code, caught.value.code) == (504, "AI_TIMEOUT")
+
+
+@pytest.mark.parametrize("overrides", [
+    {"ai_api_key": ""}, {"ai_model": ""}, {"ai_base_url": ""},
+    {"ai_base_url": "http://example.test/v1"},
+    {"ai_base_url": "https://user:pass@example.test/v1"},
+    {"ai_base_url": "https://example.test/v1?key=secret"},
+    {"ai_timeout_seconds": 0}, {"ai_context_turns": -1},
+])
+def test_invalid_config_never_sends_request(monkeypatch, overrides):
+    def handler(request):
+        pytest.fail("invalid config must not send a request")
+
+    configure(monkeypatch, handler, **overrides)
+    with pytest.raises(AppError) as caught:
+        asyncio.run(ai.generate_answer("안녕", []))
+    assert (caught.value.status_code, caught.value.code) == (502, "AI_ERROR")
+
+
+@pytest.mark.parametrize("upstream_status,expected_status,code", [
+    (429, 502, "AI_ERROR"), (None, 504, "AI_TIMEOUT"),
+])
+def test_route_error_contract(monkeypatch, upstream_status, expected_status, code):
+    def handler(request):
+        if upstream_status is None:
+            raise httpx.ReadTimeout("timeout", request=request)
+        return httpx.Response(upstream_status)
+
+    configure(monkeypatch, handler)
+    with TestClient(app) as client:
+        response = client.post("/chat/sessions/1/messages", json={"question": "안녕"})
+        assert response.status_code == expected_status
+        assert response.json()["error"] == code
+        assert response.json()["message"]
+        assert client.get("/health").json() == {"status": "ok"}
