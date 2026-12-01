@@ -10,6 +10,10 @@ let sessions = [];
 let activeSessionId = null;
 let onSessionSelectedCallback = null;
 
+function isAuthViewVisible() {
+  return !document.querySelector("#auth-view")?.classList.contains("hidden");
+}
+
 export function getActiveSessionId() {
   return activeSessionId;
 }
@@ -61,6 +65,8 @@ export async function selectSession(sessionId) {
       renderMessages(messages);
     }
   } catch (error) {
+    if (activeSessionId !== sessionId) return;
+    if (error.status === 401 && isAuthViewVisible()) return;
     clearMessages();
     const suffix = error.code ? ` (${error.code})` : "";
     showErrorBanner(`대화 기록을 불러오지 못했습니다: ${error.message}${suffix}`);
@@ -81,6 +87,7 @@ export async function createNewSession() {
     onSessionSelectedCallback?.();
     return created;
   } catch (error) {
+    if (error.status === 401 && isAuthViewVisible()) return null;
     const suffix = error.code ? ` (${error.code})` : "";
     showErrorBanner(`새 대화를 생성하지 못했습니다: ${error.message}${suffix}`);
     return null;
@@ -107,6 +114,7 @@ export async function loadSessions() {
     activeSessionId = null;
     renderSessionList();
     clearMessages();
+    if (error.status === 401 && isAuthViewVisible()) return;
     const suffix = error.code ? ` (${error.code})` : "";
     showErrorBanner(`대화 목록을 불러오지 못했습니다: ${error.message}${suffix}`);
   }

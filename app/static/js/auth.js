@@ -70,8 +70,9 @@ export function initAuth({ onAuthenticated, onLoggedOut }) {
       return;
     }
 
-    const originalText = submitBtn.textContent;
     submitBtn.disabled = true;
+    tabLogin.disabled = true;
+    tabSignup.disabled = true;
     submitBtn.textContent = currentMode === "signup" ? "가입 처리 중..." : "로그인 중...";
 
     try {
@@ -91,7 +92,9 @@ export function initAuth({ onAuthenticated, onLoggedOut }) {
       showAuthAlert(`${error.message}${suffix}`, "error");
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = currentMode === "signup" ? "회원가입" : originalText;
+      tabLogin.disabled = false;
+      tabSignup.disabled = false;
+      submitBtn.textContent = currentMode === "signup" ? "회원가입" : "로그인";
     }
   });
 

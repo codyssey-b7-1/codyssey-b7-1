@@ -1,5 +1,5 @@
 import { api } from "/static/js/api.js";
-import { ensureActiveSession, updateSessionTitleIfDefault } from "/static/js/sessions.js";
+import { ensureActiveSession, getActiveSessionId, updateSessionTitleIfDefault } from "/static/js/sessions.js";
 import {
   appendLoadingBubble,
   appendMessageBubble,
@@ -61,6 +61,10 @@ function formatChatError(error) {
   return error.message || "메시지를 전송하지 못했습니다.";
 }
 
+function isAuthViewVisible() {
+  return !document.querySelector("#auth-view")?.classList.contains("hidden");
+}
+
 async function handleSubmit(event) {
   event.preventDefault();
   if (isSending) return;
@@ -96,31 +100,41 @@ async function handleSubmit(event) {
 
   try {
     const data = await api.sendMessage(sessionId, question);
-    removeLoadingBubble();
-    appendMessageBubble({
-      role: "ai",
-      text: data.answer,
-      createdAt: data.created_at,
-    });
     updateSessionTitleIfDefault(sessionId, question);
-  } catch (error) {
-    removeLoadingBubble();
-    if (error.status !== 401) {
-      const errorText = formatChatError(error);
+    if (getActiveSessionId() === sessionId) {
+      removeLoadingBubble();
       appendMessageBubble({
         role: "ai",
-        text: errorText,
-        createdAt: new Date().toISOString(),
-        isError: true,
+        text: data.answer,
+        createdAt: data.created_at,
       });
+    }
+  } catch (error) {
+    const isSameSession = getActiveSessionId() === sessionId;
+    if (isSameSession) {
+      removeLoadingBubble();
+    }
+    const redirectedToAuth = error.status === 401 && isAuthViewVisible();
+    if (!redirectedToAuth) {
+      const errorText = formatChatError(error);
+      if (isSameSession) {
+        appendMessageBubble({
+          role: "ai",
+          text: errorText,
+          createdAt: new Date().toISOString(),
+          isError: true,
+        });
+        questionInput.value = question;
+        resizeTextarea();
+        updateCharCount();
+      }
       showErrorBanner(errorText);
-      questionInput.value = question;
-      resizeTextarea();
-      updateCharCount();
     }
   } finally {
     setSendingState(false);
-    questionInput.focus();
+    if (!isAuthViewVisible()) {
+      questionInput.focus();
+    }
   }
 }
 
