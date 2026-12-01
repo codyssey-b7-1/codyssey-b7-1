@@ -1,0 +1,149 @@
+import { api } from "/static/js/api.js";
+import { clearMessages, hideErrorBanner, renderMessages, showErrorBanner } from "/static/js/ui.js";
+
+const sessionListEl = document.querySelector("#session-list");
+const sessionEmptyEl = document.querySelector("#session-empty");
+const newSessionBtn = document.querySelector("#new-session-btn");
+const sessionTitleEl = document.querySelector("#current-session-title");
+
+let sessions = [];
+let activeSessionId = null;
+let onSessionSelectedCallback = null;
+
+export function getActiveSessionId() {
+  return activeSessionId;
+}
+
+function renderSessionList() {
+  sessionListEl.innerHTML = "";
+
+  if (sessions.length === 0) {
+    sessionEmptyEl.classList.remove("hidden");
+    sessionTitleEl.textContent = "새 대화";
+    return;
+  }
+
+  sessionEmptyEl.classList.add("hidden");
+  const fragment = document.createDocumentFragment();
+
+  for (const session of sessions) {
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `session-item-btn${session.id === activeSessionId ? " is-active" : ""}`;
+    btn.textContent = session.title || `대화 #${session.id}`;
+    btn.title = session.title || `대화 #${session.id}`;
+    btn.dataset.sessionId = String(session.id);
+
+    btn.addEventListener("click", () => {
+      selectSession(session.id);
+    });
+
+    li.appendChild(btn);
+    fragment.appendChild(li);
+  }
+
+  sessionListEl.appendChild(fragment);
+}
+
+export async function selectSession(sessionId) {
+  hideErrorBanner();
+  activeSessionId = sessionId;
+
+  const target = sessions.find((s) => s.id === sessionId);
+  sessionTitleEl.textContent = target?.title || `대화 #${sessionId}`;
+  renderSessionList();
+  onSessionSelectedCallback?.();
+
+  try {
+    const messages = await api.listMessages(sessionId);
+    if (activeSessionId === sessionId) {
+      renderMessages(messages);
+    }
+  } catch (error) {
+    clearMessages();
+    const suffix = error.code ? ` (${error.code})` : "";
+    showErrorBanner(`대화 기록을 불러오지 못했습니다: ${error.message}${suffix}`);
+  }
+}
+
+export async function createNewSession() {
+  hideErrorBanner();
+  newSessionBtn.disabled = true;
+
+  try {
+    const created = await api.createSession();
+    sessions = [created, ...sessions.filter((s) => s.id !== created.id)];
+    activeSessionId = created.id;
+    sessionTitleEl.textContent = created.title || "새 대화";
+    renderSessionList();
+    clearMessages();
+    onSessionSelectedCallback?.();
+    return created;
+  } catch (error) {
+    const suffix = error.code ? ` (${error.code})` : "";
+    showErrorBanner(`새 대화를 생성하지 못했습니다: ${error.message}${suffix}`);
+    return null;
+  } finally {
+    newSessionBtn.disabled = false;
+  }
+}
+
+export async function loadSessions() {
+  hideErrorBanner();
+  try {
+    const list = await api.listSessions();
+    sessions = Array.isArray(list) ? list : [];
+
+    if (sessions.length > 0) {
+      await selectSession(sessions[0].id);
+    } else {
+      activeSessionId = null;
+      renderSessionList();
+      clearMessages();
+    }
+  } catch (error) {
+    sessions = [];
+    activeSessionId = null;
+    renderSessionList();
+    clearMessages();
+    const suffix = error.code ? ` (${error.code})` : "";
+    showErrorBanner(`대화 목록을 불러오지 못했습니다: ${error.message}${suffix}`);
+  }
+}
+
+export async function ensureActiveSession() {
+  if (activeSessionId !== null) {
+    return activeSessionId;
+  }
+  const created = await createNewSession();
+  return created ? created.id : null;
+}
+
+export function updateSessionTitleIfDefault(sessionId, questionText) {
+  const session = sessions.find((s) => s.id === sessionId);
+  if (!session) return;
+  if (session.title && session.title !== "새 대화") return;
+
+  const trimmed = questionText.trim();
+  const nextTitle = trimmed.length > 24 ? `${trimmed.slice(0, 24)}…` : trimmed;
+  session.title = nextTitle || "새 대화";
+  if (activeSessionId === sessionId) {
+    sessionTitleEl.textContent = session.title;
+  }
+  renderSessionList();
+}
+
+export function resetSessions() {
+  sessions = [];
+  activeSessionId = null;
+  renderSessionList();
+  clearMessages();
+}
+
+export function initSessions({ onSessionSelected } = {}) {
+  onSessionSelectedCallback = onSessionSelected || null;
+  newSessionBtn.addEventListener("click", () => {
+    createNewSession();
+  });
+}

@@ -1,6 +1,8 @@
 import { getToken, getUserEmail, setUnauthorizedHandler } from "/static/js/api.js";
 import { clearAuthAlert, initAuth, showAuthAlert } from "/static/js/auth.js";
+import { initSessions, loadSessions, resetSessions } from "/static/js/sessions.js";
 import { initTheme } from "/static/js/theme.js";
+import { hideErrorBanner, initErrorBanner } from "/static/js/ui.js";
 
 const authView = document.querySelector("#auth-view");
 const appView = document.querySelector("#app-view");
@@ -30,6 +32,8 @@ function showAuthView(message = "") {
   appView.classList.add("hidden");
   authView.classList.remove("hidden");
   closeSidebar();
+  hideErrorBanner();
+  resetSessions();
   if (message) {
     showAuthAlert(message, "error");
   } else {
@@ -42,6 +46,7 @@ function showAppView({ email = "", preview = false } = {}) {
   appView.classList.remove("hidden");
   previewBadge.classList.toggle("hidden", !preview);
   currentUserEmail.textContent = preview ? "preview@codyssey.local" : (email || getUserEmail() || "로그인 사용자");
+  loadSessions();
 }
 
 function initLayout() {
@@ -53,6 +58,8 @@ function initLayout() {
 function bootstrap() {
   initTheme();
   initLayout();
+  initErrorBanner();
+  initSessions({ onSessionSelected: closeSidebar });
 
   setUnauthorizedHandler((message) => {
     if (!isPreviewMode()) {
