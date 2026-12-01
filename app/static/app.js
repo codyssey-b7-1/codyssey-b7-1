@@ -1,20 +1,33 @@
-// TODO(D): 로그인 토큰 첨부, 로딩 표시, 대화 목록
-const form = document.querySelector("#chat-form");
-const input = document.querySelector("#question");
-const output = document.querySelector("#answer");
+import { initTheme } from "/static/js/theme.js";
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  output.textContent = "응답을 기다리는 중...";
-  try {
-    const response = await fetch("/chat/sessions/1/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: input.value }),
-    });
-    const data = await response.json();
-    output.textContent = response.ok ? data.answer : `${data.message} (error: ${data.error})`;
-  } catch {
-    output.textContent = "서버에 연결할 수 없습니다.";
+const sidebar = document.querySelector("#sidebar");
+const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
+const sidebarToggleBtn = document.querySelector("#sidebar-toggle-btn");
+const sidebarCloseBtn = document.querySelector("#sidebar-close-btn");
+
+function openSidebar() {
+  sidebar.classList.add("is-open");
+  sidebarBackdrop.classList.remove("hidden");
+}
+
+function closeSidebar() {
+  sidebar.classList.remove("is-open");
+  sidebarBackdrop.classList.add("hidden");
+}
+
+function initLayout() {
+  sidebarToggleBtn?.addEventListener("click", openSidebar);
+  sidebarCloseBtn?.addEventListener("click", closeSidebar);
+  sidebarBackdrop?.addEventListener("click", closeSidebar);
+
+  // ?preview=1 진입 시 채팅 레이아웃 미리보기
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("preview") === "1") {
+    document.querySelector("#auth-view")?.classList.add("hidden");
+    document.querySelector("#app-view")?.classList.remove("hidden");
+    document.querySelector("#preview-badge")?.classList.remove("hidden");
   }
-});
+}
+
+initTheme();
+initLayout();
