@@ -1,0 +1,169 @@
+const errorBanner = document.querySelector("#error-banner");
+const errorBannerText = document.querySelector("#error-banner-text");
+const errorBannerClose = document.querySelector("#error-banner-close");
+const chatMessages = document.querySelector("#chat-messages");
+const emptyState = document.querySelector("#empty-state");
+const messageList = document.querySelector("#message-list");
+
+export function initErrorBanner() {
+  errorBannerClose?.addEventListener("click", hideErrorBanner);
+}
+
+export function showErrorBanner(message) {
+  if (!errorBanner || !errorBannerText) return;
+  errorBannerText.textContent = message;
+  errorBanner.classList.remove("hidden");
+}
+
+export function hideErrorBanner() {
+  if (!errorBanner || !errorBannerText) return;
+  errorBannerText.textContent = "";
+  errorBanner.classList.add("hidden");
+}
+
+export function formatTimestamp(isoString) {
+  if (!isoString) return "";
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("ko-KR", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function scrollToBottom() {
+  if (!chatMessages) return;
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+async function copyToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const helper = document.createElement("textarea");
+  helper.value = text;
+  helper.style.position = "fixed";
+  helper.style.opacity = "0";
+  document.body.appendChild(helper);
+  helper.select();
+  document.execCommand("copy");
+  helper.remove();
+}
+
+export function createMessageElement({ role, text, createdAt = "", isError = false }) {
+  const row = document.createElement("div");
+  row.className = `message-row ${role === "user" ? "is-user" : "is-ai"}${isError ? " is-error" : ""}`;
+
+  const bubble = document.createElement("div");
+  bubble.className = "message-bubble";
+  bubble.textContent = text;
+  row.appendChild(bubble);
+
+  const showCopy = role === "ai" && !isError && Boolean(text);
+  if (createdAt || showCopy) {
+    const metaRow = document.createElement("div");
+    metaRow.className = "message-meta-row";
+
+    if (createdAt) {
+      const meta = document.createElement("span");
+      meta.className = "message-meta";
+      meta.textContent = formatTimestamp(createdAt);
+      metaRow.appendChild(meta);
+    }
+
+    if (showCopy) {
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "copy-btn";
+      copyBtn.textContent = "복사";
+      copyBtn.setAttribute("aria-label", "AI 응답 복사");
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await copyToClipboard(text);
+          copyBtn.textContent = "복사됨";
+          window.setTimeout(() => {
+            copyBtn.textContent = "복사";
+          }, 1500);
+        } catch {
+          showErrorBanner("클립보드 복사에 실패했습니다.");
+        }
+      });
+      metaRow.appendChild(copyBtn);
+    }
+
+    row.appendChild(metaRow);
+  }
+
+  return row;
+}
+
+export function clearMessages() {
+  messageList.innerHTML = "";
+  emptyState.classList.remove("hidden");
+}
+
+export function appendMessageBubble(options) {
+  emptyState.classList.add("hidden");
+  const el = createMessageElement(options);
+  messageList.appendChild(el);
+  scrollToBottom();
+  return el;
+}
+
+export function renderMessages(messages) {
+  messageList.innerHTML = "";
+
+  if (!messages || messages.length === 0) {
+    emptyState.classList.remove("hidden");
+    return;
+  }
+
+  emptyState.classList.add("hidden");
+  const fragment = document.createDocumentFragment();
+
+  for (const item of messages) {
+    fragment.appendChild(
+      createMessageElement({
+        role: "user",
+        text: item.question,
+        createdAt: item.created_at,
+      })
+    );
+    fragment.appendChild(
+      createMessageElement({
+        role: "ai",
+        text: item.answer,
+        createdAt: item.created_at,
+      })
+    );
+  }
+
+  messageList.appendChild(fragment);
+  scrollToBottom();
+}
+
+export function appendLoadingBubble() {
+  removeLoadingBubble();
+  emptyState.classList.add("hidden");
+
+  const row = document.createElement("div");
+  row.id = "loading-bubble";
+  row.className = "message-row is-ai";
+
+  const bubble = document.createElement("div");
+  bubble.className = "message-bubble";
+  bubble.setAttribute("aria-label", "AI 응답 생성 중");
+  bubble.innerHTML = '<span class="typing-dots"><span></span><span></span><span></span></span>';
+
+  row.appendChild(bubble);
+  messageList.appendChild(row);
+  scrollToBottom();
+  return row;
+}
+
+export function removeLoadingBubble() {
+  document.querySelector("#loading-bubble")?.remove();
+}

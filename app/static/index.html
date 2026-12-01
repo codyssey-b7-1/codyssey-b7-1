@@ -1,21 +1,137 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI 챗봇</title>
+  <title>Codyssey AI 챗봇</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <!-- TODO(D): 가입·로그인·채팅·기록 화면 -->
-  <main>
-    <h1>AI 챗봇</h1>
-    <form id="chat-form">
-      <input id="question" maxlength="2000" placeholder="질문을 입력하세요" required>
-      <button type="submit">보내기</button>
-    </form>
-    <p id="answer" aria-live="polite"></p>
-  </main>
-  <script src="/static/app.js" defer></script>
+  <!-- 인증 화면 (비로그인 상태) -->
+  <section id="auth-view" class="auth-view" aria-label="로그인 및 회원가입">
+    <div class="auth-top-bar">
+      <button type="button" class="icon-btn theme-toggle-btn" aria-label="테마 전환" title="라이트/다크 모드 전환">
+        <span class="theme-icon" aria-hidden="true">🌙</span>
+        <span class="theme-label">다크 모드</span>
+      </button>
+    </div>
+
+    <div class="auth-card">
+      <header class="auth-header">
+        <div class="brand-mark" aria-hidden="true">AI</div>
+        <h1 class="brand-title">Codyssey AI 챗봇</h1>
+        <p class="brand-subtitle">로그인하고 AI와 대화를 시작하세요.</p>
+      </header>
+
+      <div class="auth-tabs" role="tablist" aria-label="인증 모드 선택">
+        <button type="button" id="tab-login" class="auth-tab is-active" role="tab" aria-selected="true" data-mode="login">로그인</button>
+        <button type="button" id="tab-signup" class="auth-tab" role="tab" aria-selected="false" data-mode="signup">회원가입</button>
+      </div>
+
+      <div id="auth-alert" class="alert hidden" role="alert"></div>
+
+      <form id="auth-form" class="auth-form" method="post" novalidate>
+        <div class="field">
+          <label for="auth-email">이메일</label>
+          <input id="auth-email" name="email" type="email" autocomplete="email" maxlength="255" placeholder="you@example.com" required>
+        </div>
+
+        <div class="field">
+          <label for="auth-password">비밀번호</label>
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요" minlength="8" maxlength="64" required>
+        </div>
+
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-full">로그인</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 메인 채팅 화면 (로그인 상태 또는 ?preview=1) -->
+  <div id="app-view" class="app-view hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="대화 목록">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>AI 챗봇</span>
+        </div>
+        <button type="button" id="sidebar-close-btn" class="icon-btn mobile-only" aria-label="사이드바 닫기">✕</button>
+      </div>
+
+      <div class="sidebar-actions">
+        <button type="button" id="new-session-btn" class="btn btn-primary btn-full">+ 새 대화</button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="이전 대화 세션">
+        <p class="sidebar-section-label">최근 대화</p>
+        <ul id="session-list" class="session-list"></ul>
+        <p id="session-empty" class="session-empty hidden">아직 대화가 없습니다.</p>
+      </nav>
+
+      <footer class="sidebar-footer">
+        <div class="user-info">
+          <span id="current-user-email" class="user-email">-</span>
+        </div>
+        <div class="sidebar-footer-actions">
+          <button type="button" class="icon-btn theme-toggle-btn" aria-label="테마 전환" title="라이트/다크 모드 전환">
+            <span class="theme-icon" aria-hidden="true">🌙</span>
+            <span class="theme-label">다크 모드</span>
+          </button>
+          <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">로그아웃</button>
+        </div>
+      </footer>
+    </aside>
+
+    <main class="chat-main">
+      <header class="chat-header">
+        <div class="chat-header-left">
+          <button type="button" id="sidebar-toggle-btn" class="icon-btn mobile-only" aria-label="대화 목록 열기">☰</button>
+          <h2 id="current-session-title" class="chat-title">새 대화</h2>
+        </div>
+        <span id="preview-badge" class="preview-badge hidden">미리보기 모드</span>
+      </header>
+
+      <div id="error-banner" class="error-banner hidden" role="alert">
+        <span id="error-banner-text"></span>
+        <button type="button" id="error-banner-close" class="icon-btn" aria-label="오류 닫기">✕</button>
+      </div>
+
+      <section id="chat-messages" class="chat-messages" aria-live="polite">
+        <div id="empty-state" class="empty-state">
+          <div class="empty-state-icon" aria-hidden="true">💬</div>
+          <h3>무엇을 도와드릴까요?</h3>
+          <p>질문을 입력하면 AI가 이전 대화 문맥을 반영해 답변합니다.</p>
+          <div class="prompt-chips">
+            <button type="button" class="prompt-chip" data-prompt="FastAPI에서 JWT 인증 흐름을 간단히 설명해줘">FastAPI JWT 인증 흐름</button>
+            <button type="button" class="prompt-chip" data-prompt="SQLite와 PostgreSQL의 주요 차이점 3가지만 알려줘">SQLite vs PostgreSQL</button>
+            <button type="button" class="prompt-chip" data-prompt="Git 브랜치 전략에서 feature 브랜치를 쓰는 이유가 뭐야?">Git feature 브랜치 이유</button>
+          </div>
+        </div>
+
+        <div id="message-list" class="message-list"></div>
+      </section>
+
+      <footer class="chat-composer-wrap">
+        <form id="chat-form" class="chat-composer" method="post" novalidate>
+          <textarea
+            id="question"
+            name="question"
+            rows="1"
+            maxlength="2000"
+            placeholder="질문을 입력하세요... (Enter 전송, Shift+Enter 줄바꿈)"
+            aria-label="질문 입력"
+            required
+          ></textarea>
+          <div class="composer-footer">
+            <span id="char-count" class="char-count">0 / 2000</span>
+            <button type="submit" id="send-btn" class="btn btn-primary btn-sm">보내기</button>
+          </div>
+        </form>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
 </body>
 </html>
