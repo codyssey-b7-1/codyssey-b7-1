@@ -1,5 +1,6 @@
 import { getToken, getUserEmail, setUnauthorizedHandler } from "/static/js/api.js";
 import { clearAuthAlert, initAuth, showAuthAlert } from "/static/js/auth.js";
+import { initChat } from "/static/js/chat.js";
 import { initSessions, loadSessions, resetSessions } from "/static/js/sessions.js";
 import { initTheme } from "/static/js/theme.js";
 import { hideErrorBanner, initErrorBanner } from "/static/js/ui.js";
@@ -60,6 +61,7 @@ function bootstrap() {
   initLayout();
   initErrorBanner();
   initSessions({ onSessionSelected: closeSidebar });
+  initChat();
 
   setUnauthorizedHandler((message) => {
     if (!isPreviewMode()) {
