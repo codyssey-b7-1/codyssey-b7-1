@@ -12,7 +12,15 @@ class SignupRequest(BaseModel):
     email: str = Field(min_length=5, max_length=255)
     password: str = Field(min_length=8, max_length=64)
 
-    _normalize_email = field_validator("email")(normalize_email)
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, value: str) -> str:
+        # 공백을 지운 "뒤에" 검사해야 '   a@b   ' 같은 입력이 최소 길이를 우회하지 못한다.
+        value = normalize_email(value)
+        local, at, domain = value.partition("@")
+        if len(value) < 5 or not (local and at and domain):
+            raise ValueError("invalid email")
+        return value
 
     @field_validator("password")
     @classmethod

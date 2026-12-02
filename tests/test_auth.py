@@ -52,6 +52,12 @@ def test_malformed_stored_hash_is_mismatch_and_logged(caplog):
     assert "auth_hash_invalid" in caplog.text
 
 
+@pytest.mark.parametrize("email", ["   a@b   ", "hello-world", "@example.com", "alice@"])
+def test_signup_rejects_malformed_email(email):
+    response = TestClient(app).post("/auth/signup", json={"email": email, "password": "pw123456"})
+    assert response.status_code == 422
+
+
 def test_signup_rejects_password_over_72_bytes():
     response = TestClient(app).post("/auth/signup", json={"email": "a@b.com", "password": "가" * 30})
     assert response.status_code == 422
