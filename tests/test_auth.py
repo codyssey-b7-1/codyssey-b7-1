@@ -68,7 +68,8 @@ def test_alg_none_token_rejected():
     _assert_401(jwt.encode({"sub": "1", "email": "a@b.com"}, None, algorithm="none"))
 
 
-def test_empty_secret_refuses_to_sign(monkeypatch):
-    monkeypatch.setattr(deps, "get_settings", lambda: Settings(_env_file=None, jwt_secret=""))
+@pytest.mark.parametrize("weak_secret", ["", "secret", "x" * 31])
+def test_weak_secret_refuses_to_sign(monkeypatch, weak_secret):
+    monkeypatch.setattr(deps, "get_settings", lambda: Settings(_env_file=None, jwt_secret=weak_secret))
     with pytest.raises(RuntimeError):
         create_access_token(1, "a@b.com")

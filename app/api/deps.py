@@ -8,6 +8,7 @@ from app.core.errors import AppError
 from app.core.logging import logger
 
 ALGORITHM = "HS256"
+MIN_SECRET_BYTES = 32  # HS256 권장 최소 길이 (RFC 7518)
 
 
 @dataclass
@@ -18,9 +19,11 @@ class CurrentUser:
 
 def _jwt_secret() -> str:
     secret = get_settings().jwt_secret
-    if not secret:
-        # 빈 키로 서명하면 누구나 토큰을 위조할 수 있으므로 서버 설정 오류로 막는다.
-        raise RuntimeError("JWT_SECRET이 설정되지 않았습니다. .env.example을 참고하세요.")
+    # 비어 있거나 짧은 키는 대입 공격으로 맞혀 토큰을 위조할 수 있으므로 서버 설정 오류로 막는다.
+    if len(secret.encode()) < MIN_SECRET_BYTES:
+        raise RuntimeError(
+            f"JWT_SECRET이 없거나 {MIN_SECRET_BYTES}바이트보다 짧습니다. .env.example의 생성 명령을 사용하세요."
+        )
     return secret
 
 
