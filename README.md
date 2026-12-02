@@ -63,6 +63,7 @@ scripts/         DB 확인 SQL
 tests/           테스트
 docs/            API 명세, AI 클라이언트
 Dockerfile       배포 이미지
+docker-compose.yml  배포 실행 설정
 ```
 
 ## 시스템 구조
@@ -139,14 +140,21 @@ python -c "import sqlite3,pathlib; [print(r) for r in sqlite3.connect('chatbot.d
 ## 배포
 Docker 이미지로 실행합니다.
 
+먼저 서버에 `.env`를 만듭니다(`.env.example` 복사 후 값 입력). 그다음:
+
 ```bash
-docker build -t codyssey-chatbot .
-docker run -d --name chatbot --restart unless-stopped \
-  --env-file .env -e DATABASE_URL=sqlite:////data/chatbot.db \
-  -p 8000:8000 -v chatbot-data:/data codyssey-chatbot
+docker compose up -d --build
 ```
 - 상태 확인: `http://<서버 주소>:8000/health`
-- 로그 확인: `docker logs -f chatbot`
+- 로그 확인: `docker compose logs -f`
+- 중지: `docker compose down` (DB 볼륨은 남습니다)
+- compose 없이 직접 실행:
+  ```bash
+  docker build -t codyssey-chatbot .
+  docker run -d --name chatbot --restart unless-stopped \
+    --env-file .env -e DATABASE_URL=sqlite:////data/chatbot.db \
+    -p 8000:8000 -v chatbot-data:/data codyssey-chatbot
+  ```
 - DB 확인: `docker exec chatbot python -c "import sqlite3,pathlib; [print(r) for r in sqlite3.connect('/data/chatbot.db').execute(pathlib.Path('scripts/check_logs.sql').read_text(encoding='utf-8'))]"`
 - DB는 `chatbot-data` 볼륨에 남습니다. 호스팅 서비스를 쓸 때도 `/data`가 유지되는 디스크인지 확인합니다.
 - **채팅 API에 로그인 보호(토큰 없으면 401)가 적용되기 전에는 배포 서버에 `AI_API_KEY`를 넣지 않습니다.**
