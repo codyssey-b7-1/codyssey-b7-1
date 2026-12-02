@@ -2,7 +2,7 @@
 
 코디세이 7-1 텀프로젝트 — FastAPI 웹 기반 AI 챗봇
 
-> 현재 상태: AI 호출 모듈, DB 모델, 화면이 합쳐졌습니다. 인증과 대화 저장은 구현 전입니다.
+> 현재 상태: AI 호출 모듈, DB 모델, 화면, 회원가입·로그인이 합쳐졌습니다. 채팅 API의 로그인 보호와 대화 저장은 구현 전입니다.
 
 ## 프로젝트 개요
 **코디세이 미션 용어 도우미** — 미션에 나오는 낯선 용어를 쉽게 풀어 주는 챗봇입니다.
@@ -37,7 +37,7 @@ uvicorn app.main:app --reload
 | --- | --- | --- |
 | `APP_ENV` | 실행 환경 이름 | `local` |
 | `DATABASE_URL` | DB 주소 | `sqlite:///./chatbot.db` |
-| `JWT_SECRET` | 로그인 토큰 서명 키 (인증 구현 후 사용) | 없음 |
+| `JWT_SECRET` | 로그인 토큰 서명 키. **필수**이며 32바이트 이상이어야 합니다. 없으면 로그인이 500 오류로 실패합니다. | 없음 |
 | `JWT_EXPIRE_MINUTES` | 토큰 유효 시간(분) | `60` |
 | `AI_API_KEY` | AI API 키 | 없음 |
 | `AI_BASE_URL` | OpenAI 호환 API 주소 (`https://`만 허용) | 없음 |
@@ -147,7 +147,7 @@ docker run -d --name chatbot --restart unless-stopped \
 - 로그 확인: `docker logs -f chatbot`
 - DB 확인: `docker exec chatbot python -c "import sqlite3,pathlib; [print(r) for r in sqlite3.connect('/data/chatbot.db').execute(pathlib.Path('scripts/check_logs.sql').read_text(encoding='utf-8'))]"`
 - DB는 `chatbot-data` 볼륨에 남습니다. 호스팅 서비스를 쓸 때도 `/data`가 유지되는 디스크인지 확인합니다.
-- **인증 구현 전에는 배포 서버에 `AI_API_KEY`를 넣지 않습니다.**
+- **채팅 API에 로그인 보호(토큰 없으면 401)가 적용되기 전에는 배포 서버에 `AI_API_KEY`를 넣지 않습니다.**
 - 서비스 URL: 배포 후 작성
 
 ## 팀 역할 및 작업 요약
