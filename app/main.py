@@ -8,6 +8,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api import auth, chat
+from app.api.deps import MIN_SECRET_BYTES
+from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import logger, setup_logging
 from app.db import models  # noqa: F401  (테이블 등록)
@@ -16,8 +18,23 @@ from app.db.database import Base, engine
 STATIC_DIR = Path(__file__).parent / "static"
 
 
+def warn_on_missing_config() -> None:
+    """서버를 켤 때 빠진 설정을 로그로 알린다. 값은 기록하지 않고 키 이름만 남긴다."""
+    settings = get_settings()
+    if len(settings.jwt_secret.encode()) < MIN_SECRET_BYTES:
+        logger.warning("config_warning key=JWT_SECRET problem=missing_or_too_short effect=login_fails")
+    for key, value in (
+        ("AI_API_KEY", settings.ai_api_key),
+        ("AI_BASE_URL", settings.ai_base_url),
+        ("AI_MODEL", settings.ai_model),
+    ):
+        if not value.strip():
+            logger.warning("config_warning key=%s problem=empty effect=chat_returns_AI_ERROR", key)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    warn_on_missing_config()
     Base.metadata.create_all(bind=engine)
     yield
 

@@ -47,6 +47,8 @@ uvicorn app.main:app --reload
 
 `JWT_SECRET` 생성: `python -c "import secrets; print(secrets.token_hex(32))"`
 
+서버를 켤 때 `JWT_SECRET`이나 AI 설정이 비어 있으면 `config_warning` 로그가 남습니다. 키 이름만 기록하고 값은 기록하지 않습니다.
+
 ## 프로젝트 구조
 ```text
 app/
