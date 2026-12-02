@@ -1,8 +1,14 @@
 import bcrypt
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
+from app.api.deps import create_access_token
 from app.core.errors import AppError
 from app.core.logging import logger
+from app.db.database import get_db
+from app.db.models import User
 from app.schemas.auth import (
     BCRYPT_MAX_BYTES,
     LoginRequest,
@@ -30,13 +36,35 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
+# 없는 이메일로 로그인할 때도 bcrypt 비교를 한 번 해서, 응답 시간으로 가입 여부를 알 수 없게 한다.
+_DUMMY_HASH = hash_password("dummy-password-for-timing")
+
+
 @router.post("/signup", response_model=UserResponse, status_code=201)
-def signup(body: SignupRequest):
-    # TODO(A): 중복 확인, 비밀번호 해시(bcrypt), 저장
-    raise AppError(501, "NOT_IMPLEMENTED", "회원가입은 아직 구현 전입니다.")
+def signup(body: SignupRequest, db: Session = Depends(get_db)):
+    if db.scalar(select(User).where(User.email == body.email)) is not None:
+        raise AppError(409, "DUPLICATE_EMAIL", "이미 가입된 이메일입니다.")
+
+    user = User(email=body.email, password_hash=hash_password(body.password))
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:  # 동시에 같은 이메일로 가입한 경우 (email unique 제약)
+        db.rollback()
+        raise AppError(409, "DUPLICATE_EMAIL", "이미 가입된 이메일입니다.") from None
+
+    logger.info("signup_success user_id=%s", user.id)
+    return UserResponse(id=user.id, email=user.email)
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(body: LoginRequest):
-    # TODO(A): 비밀번호 검증 후 JWT 발급
-    raise AppError(501, "NOT_IMPLEMENTED", "로그인은 아직 구현 전입니다.")
+def login(body: LoginRequest, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == body.email))
+    password_ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
+    if user is None or not password_ok:
+        # 이메일이 없는지 비밀번호가 틀렸는지 구분하지 않는다 (가입 여부 노출 방지).
+        logger.warning("login_fail reason=invalid_credentials")
+        raise AppError(401, "INVALID_CREDENTIALS", "이메일 또는 비밀번호가 올바르지 않습니다.")
+
+    logger.info("login_success user_id=%s", user.id)
+    return TokenResponse(access_token=create_access_token(user.id, user.email))
