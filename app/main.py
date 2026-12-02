@@ -1,5 +1,7 @@
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
@@ -30,8 +32,22 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 @app.middleware("http")
 async def log_request(request: Request, call_next):
-    logger.info("request_received method=%s path=%s", request.method, request.url.path)
-    return await call_next(request)
+    # 같은 요청의 시작·종료 로그를 request_id로 이어서 볼 수 있다. 쿼리 문자열은 기록하지 않는다.
+    request_id = uuid4().hex[:8]
+    method, path = request.method, request.url.path
+    logger.info("request_received request_id=%s method=%s path=%s", request_id, method, path)
+    started = time.perf_counter()
+    status = 500  # 처리 중 예외가 나면 오류 응답(500)으로 나가므로 기본값을 500으로 둔다.
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        logger.info(
+            "request_completed request_id=%s method=%s path=%s status=%s latency_ms=%s",
+            request_id, method, path, status, latency_ms,
+        )
 
 
 @app.get("/health")
