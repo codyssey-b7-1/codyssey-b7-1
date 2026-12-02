@@ -42,6 +42,11 @@ def test_verify_rejects_over_72_bytes_without_crash():
     assert not verify_password("가" * 30, hash_password("pw123456"))  # 90바이트
 
 
+def test_malformed_stored_hash_is_mismatch_and_logged(caplog):
+    assert not verify_password("pw123456", "not-a-bcrypt-hash")
+    assert "auth_hash_invalid" in caplog.text
+
+
 def test_signup_rejects_password_over_72_bytes():
     response = TestClient(app).post("/auth/signup", json={"email": "a@b.com", "password": "가" * 30})
     assert response.status_code == 422

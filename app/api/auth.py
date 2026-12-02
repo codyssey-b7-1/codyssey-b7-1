@@ -2,7 +2,14 @@ import bcrypt
 from fastapi import APIRouter
 
 from app.core.errors import AppError
-from app.schemas.auth import LoginRequest, SignupRequest, TokenResponse, UserResponse
+from app.core.logging import logger
+from app.schemas.auth import (
+    BCRYPT_MAX_BYTES,
+    LoginRequest,
+    SignupRequest,
+    TokenResponse,
+    UserResponse,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -12,9 +19,14 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, password_hash: str) -> bool:
+    raw = password.encode()
+    if len(raw) > BCRYPT_MAX_BYTES:  # bcrypt가 받지 않는 길이는 가입될 수 없으므로 불일치
+        return False
     try:
-        return bcrypt.checkpw(password.encode(), password_hash.encode())
-    except ValueError:  # 72바이트 초과 등 bcrypt가 거부하는 입력은 불일치로 처리
+        return bcrypt.checkpw(raw, password_hash.encode())
+    except ValueError:
+        # 저장된 해시 형식이 깨진 경우. 비밀번호 틀림과 구분되도록 기록만 남긴다.
+        logger.error("auth_hash_invalid")
         return False
 
 
