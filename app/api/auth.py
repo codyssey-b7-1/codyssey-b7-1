@@ -1,9 +1,21 @@
+import bcrypt
 from fastapi import APIRouter
 
 from app.core.errors import AppError
 from app.schemas.auth import LoginRequest, SignupRequest, TokenResponse, UserResponse
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+
+def verify_password(password: str, password_hash: str) -> bool:
+    try:
+        return bcrypt.checkpw(password.encode(), password_hash.encode())
+    except ValueError:  # 72바이트 초과 등 bcrypt가 거부하는 입력은 불일치로 처리
+        return False
 
 
 @router.post("/signup", response_model=UserResponse, status_code=201)
