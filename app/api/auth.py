@@ -41,7 +41,7 @@ _DUMMY_HASH = hash_password("dummy-password-for-timing")
 
 
 @router.post("/signup", response_model=UserResponse, status_code=201)
-def signup(body: SignupRequest, db: Session = Depends(get_db)):
+def signup(body: SignupRequest, db: Session = Depends(get_db)) -> UserResponse:
     if db.scalar(select(User).where(User.email == body.email)) is not None:
         raise AppError(409, "DUPLICATE_EMAIL", "이미 가입된 이메일입니다.")
 
@@ -58,7 +58,7 @@ def signup(body: SignupRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(body: LoginRequest, db: Session = Depends(get_db)):
+def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     user = db.scalar(select(User).where(User.email == body.email))
     password_ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
     if user is None or not password_ok:
