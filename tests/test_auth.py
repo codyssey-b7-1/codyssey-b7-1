@@ -69,6 +69,15 @@ def test_expired_token_rejected():
     _assert_401(_token(SECRET, timedelta(minutes=-1)))
 
 
+@pytest.mark.parametrize("claims", [
+    {"sub": "abc", "email": "a@b.com"},  # 숫자가 아닌 사용자 id
+    {"sub": "1"},                         # email 없음
+])
+def test_signed_token_with_bad_claims_rejected(claims):
+    exp = datetime.now(timezone.utc) + timedelta(minutes=5)
+    _assert_401(jwt.encode({**claims, "exp": exp}, SECRET, algorithm=ALGORITHM))
+
+
 def test_alg_none_token_rejected():
     _assert_401(jwt.encode({"sub": "1", "email": "a@b.com"}, None, algorithm="none"))
 
