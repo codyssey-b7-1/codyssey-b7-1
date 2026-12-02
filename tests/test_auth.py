@@ -3,12 +3,17 @@ from datetime import datetime, timedelta, timezone
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.api import deps
 from app.api.auth import hash_password, verify_password
 from app.api.deps import ALGORITHM, create_access_token, decode_access_token
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.db.database import Base, get_db
+from app.db.models import User
 from app.main import app
 
 SECRET = "test-only-secret-not-for-production-0123456789"
@@ -87,3 +92,66 @@ def test_weak_secret_refuses_to_sign(monkeypatch, weak_secret):
     monkeypatch.setattr(deps, "get_settings", lambda: Settings(_env_file=None, jwt_secret=weak_secret))
     with pytest.raises(RuntimeError):
         create_access_token(1, "a@b.com")
+
+
+# ---- 회원가입·로그인 API (메모리 DB 사용, 실제 chatbot.db는 건드리지 않음) ----
+
+@pytest.fixture
+def client():
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(bind=engine)
+    TestSession = sessionmaker(bind=engine, expire_on_commit=False)
+
+    def override_get_db():
+        with TestSession() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    yield TestClient(app), TestSession
+    app.dependency_overrides.pop(get_db, None)
+    engine.dispose()
+
+
+def _signup(c, email="alice@example.com", password="pw123456"):
+    return c.post("/auth/signup", json={"email": email, "password": password})
+
+
+def test_signup_creates_user_with_hashed_password(client):
+    c, TestSession = client
+    response = _signup(c)
+    assert response.status_code == 201
+    assert response.json()["email"] == "alice@example.com"
+    with TestSession() as db:
+        user = db.scalar(select(User).where(User.email == "alice@example.com"))
+    assert user.password_hash != "pw123456"
+    assert verify_password("pw123456", user.password_hash)
+
+
+def test_signup_duplicate_email_is_409_case_insensitive(client):
+    c, _ = client
+    _signup(c)
+    response = _signup(c, email="  Alice@Example.COM ")
+    assert response.status_code == 409
+    assert response.json()["error"] == "DUPLICATE_EMAIL"
+
+
+def test_login_returns_token_for_that_user(client):
+    c, _ = client
+    user_id = _signup(c).json()["id"]
+    response = c.post("/auth/login", json={"email": "ALICE@example.com", "password": "pw123456"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["token_type"] == "bearer"
+    assert decode_access_token(body["access_token"]).id == user_id
+
+
+def test_login_wrong_password_and_unknown_email_look_the_same(client):
+    c, _ = client
+    _signup(c)
+    wrong_pw = c.post("/auth/login", json={"email": "alice@example.com", "password": "nope-nope"})
+    no_user = c.post("/auth/login", json={"email": "bob@example.com", "password": "pw123456"})
+    assert wrong_pw.status_code == no_user.status_code == 401
+    assert wrong_pw.json() == no_user.json()
+    assert wrong_pw.json()["error"] == "INVALID_CREDENTIALS"
