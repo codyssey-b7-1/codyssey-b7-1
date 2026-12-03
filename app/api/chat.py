@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
@@ -31,6 +32,17 @@ def get_own_session(db: Session, session_id: int, user: CurrentUser) -> ChatSess
     return chat_session
 
 
+def commit_or_fail(db: Session, event: str, user: CurrentUser, **fields: object) -> None:
+    """저장 결과를 로그로 남긴다. 실패하면 되돌리고 500으로 응답한다 (질문·답변 내용은 남기지 않는다)."""
+    detail = " ".join([f"user_id={user.id}", *(f"{key}={value}" for key, value in fields.items())])
+    try:
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.error("%s_save_failure %s reason=%s", event, detail, type(exc).__name__)
+        raise AppError(500, "DB_ERROR", "대화를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.") from None
+
+
 def recent_history(db: Session, session_id: int) -> list[tuple[str, str]]:
     """AI에 함께 보낼 최근 대화. AI_CONTEXT_TURNS개만 읽어 오래된 것부터 정렬한다."""
     turns = max(get_settings().ai_context_turns, 0)
@@ -51,7 +63,8 @@ def create_session(
 ):
     chat_session = ChatSession(user_id=user.id)
     db.add(chat_session)
-    db.commit()
+    commit_or_fail(db, "session", user)
+    logger.info("session_save_success user_id=%s session_id=%s", user.id, chat_session.id)
     return chat_session
 
 
@@ -88,7 +101,11 @@ async def send_message(
     if chat_session.title == DEFAULT_SESSION_TITLE:
         # 첫 질문으로 제목을 정해 저장한다. 새로고침해도 목록에 같은 제목이 보인다.
         chat_session.title = title_from_question(body.question)
-    db.commit()
+    commit_or_fail(db, "message", user, session_id=session_id)
+    logger.info(
+        "message_save_success user_id=%s session_id=%s message_id=%s",
+        user.id, session_id, message.id,
+    )
     return message
 
 
