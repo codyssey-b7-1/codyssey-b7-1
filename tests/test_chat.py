@@ -79,6 +79,17 @@ def test_create_session_saves_to_db(env):
         assert saved.user_id == ALICE.id
 
 
+def test_create_session_for_user_not_in_db_is_401(env, caplog):
+    client, TestSession, state = env
+    state["user"] = CurrentUser(id=99, email="ghost@example.com")
+    response = client.post("/chat/sessions")
+    assert response.status_code == 401
+    assert response.json()["error"] == "UNAUTHORIZED"
+    assert "session_user_missing user_id=99" in caplog.text
+    with TestSession() as db:
+        assert db.scalars(select(ChatSession)).all() == []
+
+
 def test_list_sessions_only_mine_newest_first(env):
     client, _, state = env
     first, second = _new_session(client), _new_session(client)

@@ -28,7 +28,7 @@
 | --- | --- | --- |
 | 401 | `INVALID_CREDENTIALS` | 로그인 실패 (이메일 없음·비밀번호 틀림을 구분하지 않음) |
 | 409 | `DUPLICATE_EMAIL` | 이미 가입된 이메일로 회원가입 |
-| 401 | `UNAUTHORIZED` | 토큰 없음·만료 |
+| 401 | `UNAUTHORIZED` | 토큰 없음·만료, 또는 토큰의 사용자가 DB에 없음 |
 | 404 | `NOT_FOUND` | 없는 세션 또는 남의 세션 |
 | 422 | `INVALID_INPUT` | 빈 질문, 2000자 초과 등 |
 | 502 | `AI_ERROR` | AI API 실패 |

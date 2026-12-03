@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import logger
 from app.db.database import get_db
-from app.db.models import DEFAULT_SESSION_TITLE, ChatSession, Message
+from app.db.models import DEFAULT_SESSION_TITLE, ChatSession, Message, User
 from app.schemas.chat import MessageRequest, MessageResponse, SessionResponse
 from app.services.ai import generate_answer
 
@@ -61,6 +61,10 @@ def recent_history(db: Session, session_id: int) -> list[tuple[str, str]]:
 def create_session(
     user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)
 ):
+    if db.get(User, user.id) is None:
+        # 토큰은 있지만 DB에 없는 사용자(탈퇴, 임시 사용자 등). 외래 키 오류(500) 대신 다시 로그인하도록 안내한다.
+        logger.warning("session_user_missing user_id=%s", user.id)
+        raise AppError(401, "UNAUTHORIZED", "로그인이 만료되었거나 올바르지 않습니다.")
     chat_session = ChatSession(user_id=user.id)
     db.add(chat_session)
     commit_or_fail(db, "session", user)
