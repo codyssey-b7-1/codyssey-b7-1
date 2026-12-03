@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import logger
 from app.db.database import get_db
@@ -22,6 +23,20 @@ def get_own_session(db: Session, session_id: int, user: CurrentUser) -> ChatSess
         logger.warning("session_not_found user_id=%s session_id=%s", user.id, session_id)
         raise AppError(404, "NOT_FOUND", "대화를 찾을 수 없습니다.")
     return chat_session
+
+
+def recent_history(db: Session, session_id: int) -> list[tuple[str, str]]:
+    """AI에 함께 보낼 최근 대화. AI_CONTEXT_TURNS개만 읽어 오래된 것부터 정렬한다."""
+    turns = max(get_settings().ai_context_turns, 0)
+    if turns == 0:
+        return []
+    latest = db.scalars(
+        select(Message)
+        .where(Message.session_id == session_id)
+        .order_by(Message.id.desc())
+        .limit(turns)
+    ).all()
+    return [(m.question, m.answer) for m in reversed(latest)]
 
 
 @router.post("", response_model=SessionResponse, status_code=201)
@@ -53,8 +68,12 @@ async def send_message(
 ):
     chat_session = get_own_session(db, session_id, user)
 
-    logger.info("ai_call_start user_id=%s session_id=%s", user.id, session_id)
-    answer = await generate_answer(body.question, history=[])
+    history = recent_history(db, chat_session.id)
+
+    logger.info(
+        "ai_call_start user_id=%s session_id=%s history_turns=%s", user.id, session_id, len(history)
+    )
+    answer = await generate_answer(body.question, history=history)
     logger.info("ai_call_success user_id=%s session_id=%s", user.id, session_id)
 
     # AI 답변을 받은 뒤에만 저장한다. 실패한 질문은 대화 기록에 남기지 않는다.
