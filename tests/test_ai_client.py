@@ -4,9 +4,15 @@ import json
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
+from app.api.deps import CurrentUser, get_current_user
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.db.database import Base, get_db
+from app.db.models import ChatSession, User
 from app.main import app
 from app.services import ai
 
@@ -153,10 +159,39 @@ def test_invalid_config_never_sends_request(monkeypatch, overrides):
     assert (caught.value.status_code, caught.value.code) == (502, "AI_ERROR")
 
 
+@pytest.fixture
+def chat_session_id():
+    """라우트 테스트용 메모리 DB: 사용자 1명과 그 사용자의 세션 1개."""
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(bind=engine)
+    TestSession = sessionmaker(bind=engine, expire_on_commit=False)
+    with TestSession() as db:
+        user = User(email="ai@example.com", password_hash="x")
+        chat_session = ChatSession(user=user)
+        db.add(chat_session)
+        db.commit()
+        current = CurrentUser(id=user.id, email=user.email)
+
+    def override_get_db():
+        with TestSession() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = lambda: current
+    yield chat_session.id
+    app.dependency_overrides.pop(get_db, None)
+    app.dependency_overrides.pop(get_current_user, None)
+    engine.dispose()
+
+
 @pytest.mark.parametrize("upstream_status,expected_status,code", [
     (429, 502, "AI_ERROR"), (None, 504, "AI_TIMEOUT"),
 ])
-def test_route_error_contract(monkeypatch, upstream_status, expected_status, code):
+def test_route_error_contract(
+    monkeypatch, chat_session_id, upstream_status, expected_status, code
+):
     def handler(request):
         if upstream_status is None:
             raise httpx.ReadTimeout("timeout", request=request)
@@ -164,7 +199,9 @@ def test_route_error_contract(monkeypatch, upstream_status, expected_status, cod
 
     configure(monkeypatch, handler)
     with TestClient(app) as client:
-        response = client.post("/chat/sessions/1/messages", json={"question": "안녕"})
+        response = client.post(
+            f"/chat/sessions/{chat_session_id}/messages", json={"question": "안녕"}
+        )
         assert response.status_code == expected_status
         assert response.json()["error"] == code
         assert response.json()["message"]
