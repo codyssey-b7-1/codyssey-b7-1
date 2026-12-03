@@ -1,5 +1,3 @@
-from datetime import datetime, timezone
-
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,10 +11,6 @@ from app.schemas.chat import MessageRequest, MessageResponse, SessionResponse
 from app.services.ai import generate_answer
 
 router = APIRouter(prefix="/chat/sessions", tags=["chat"])
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def get_own_session(db: Session, session_id: int, user: CurrentUser) -> ChatSession:
@@ -50,21 +44,24 @@ def list_sessions(user: CurrentUser = Depends(get_current_user), db: Session = D
     ).all()
 
 
-# TODO(C): 메시지 저장·조회를 DB로 교체한다.
-
-
 @router.post("/{session_id}/messages", response_model=MessageResponse, status_code=201)
 async def send_message(
     session_id: int,
     body: MessageRequest,
     user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
+    chat_session = get_own_session(db, session_id, user)
+
     logger.info("ai_call_start user_id=%s session_id=%s", user.id, session_id)
     answer = await generate_answer(body.question, history=[])
     logger.info("ai_call_success user_id=%s session_id=%s", user.id, session_id)
-    return MessageResponse(
-        id=1, session_id=session_id, question=body.question, answer=answer, created_at=_now()
-    )
+
+    # AI 답변을 받은 뒤에만 저장한다. 실패한 질문은 대화 기록에 남기지 않는다.
+    message = Message(session_id=chat_session.id, question=body.question, answer=answer)
+    db.add(message)
+    db.commit()
+    return message
 
 
 @router.get("/{session_id}/messages", response_model=list[MessageResponse])
