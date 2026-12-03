@@ -9,9 +9,15 @@
 | POST | `/auth/signup` | X | `{"email","password"}` | 201 `{"id","email"}` |
 | POST | `/auth/login` | X | `{"email","password"}` | 200 `{"access_token","token_type"}` |
 | POST | `/chat/sessions` | O | - | 201 `{"id","title","created_at"}` |
-| GET | `/chat/sessions` | O | - | 200 세션 배열 |
+| GET | `/chat/sessions` | O | - | 200 내 세션 배열 (최근 생성 순) |
 | POST | `/chat/sessions/{id}/messages` | O | `{"question"}` | 201 `{"id","session_id","question","answer","created_at"}` |
-| GET | `/chat/sessions/{id}/messages` | O | - | 200 메시지 배열 |
+| GET | `/chat/sessions/{id}/messages` | O | - | 200 메시지 배열 (오래된 순) |
+
+채팅 규칙
+- 모든 시간은 UTC로 응답한다 (예: `2026-12-04T09:00:00Z`).
+- 질문과 답변은 AI 답변을 받은 뒤 한 번에 저장한다. AI 호출이 실패하면 아무것도 저장하지 않는다.
+- 대화 제목: 새 세션은 `"새 대화"`. 첫 질문을 보내면 질문 앞 24자(넘으면 끝에 `…`)로 바뀌어 저장된다.
+- AI에는 같은 세션의 최근 대화 `AI_CONTEXT_TURNS`개(기본 5)를 오래된 순으로 함께 보낸다.
 
 회원가입·로그인 입력 규칙
 - 이메일: 5~255자. 앞뒤 공백 제거 후 소문자로 저장·비교 (`Alice@X.com` = `alice@x.com`)
@@ -27,3 +33,4 @@
 | 422 | `INVALID_INPUT` | 빈 질문, 2000자 초과 등 |
 | 502 | `AI_ERROR` | AI API 실패 |
 | 504 | `AI_TIMEOUT` | AI API 시간 초과 |
+| 500 | `DB_ERROR` | 세션·메시지 저장 실패 (저장 내용은 되돌림) |
