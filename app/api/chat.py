@@ -8,7 +8,7 @@ from app.api.deps import CurrentUser, get_current_user
 from app.core.errors import AppError
 from app.core.logging import logger
 from app.db.database import get_db
-from app.db.models import ChatSession
+from app.db.models import ChatSession, Message
 from app.schemas.chat import MessageRequest, MessageResponse, SessionResponse
 from app.services.ai import generate_answer
 
@@ -68,5 +68,13 @@ async def send_message(
 
 
 @router.get("/{session_id}/messages", response_model=list[MessageResponse])
-def list_messages(session_id: int, user: CurrentUser = Depends(get_current_user)):
-    return []
+def list_messages(
+    session_id: int,
+    user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """대화 순서대로(오래된 것부터) 돌려준다."""
+    get_own_session(db, session_id, user)
+    return db.scalars(
+        select(Message).where(Message.session_id == session_id).order_by(Message.id)
+    ).all()
