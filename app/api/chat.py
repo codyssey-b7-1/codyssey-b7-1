@@ -7,11 +7,17 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import logger
 from app.db.database import get_db
-from app.db.models import ChatSession, Message
+from app.db.models import DEFAULT_SESSION_TITLE, ChatSession, Message
 from app.schemas.chat import MessageRequest, MessageResponse, SessionResponse
 from app.services.ai import generate_answer
 
 router = APIRouter(prefix="/chat/sessions", tags=["chat"])
+
+TITLE_MAX_CHARS = 24  # 화면(static/js/sessions.js)의 제목 길이 규칙과 같게 맞춘다.
+
+
+def title_from_question(question: str) -> str:
+    return question if len(question) <= TITLE_MAX_CHARS else f"{question[:TITLE_MAX_CHARS]}…"
 
 
 def get_own_session(db: Session, session_id: int, user: CurrentUser) -> ChatSession:
@@ -79,6 +85,9 @@ async def send_message(
     # AI 답변을 받은 뒤에만 저장한다. 실패한 질문은 대화 기록에 남기지 않는다.
     message = Message(session_id=chat_session.id, question=body.question, answer=answer)
     db.add(message)
+    if chat_session.title == DEFAULT_SESSION_TITLE:
+        # 첫 질문으로 제목을 정해 저장한다. 새로고침해도 목록에 같은 제목이 보인다.
+        chat_session.title = title_from_question(body.question)
     db.commit()
     return message
 
