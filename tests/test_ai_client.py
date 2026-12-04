@@ -15,6 +15,7 @@ from app.db.database import Base, get_db
 from app.db.models import ChatSession, User
 from app.main import app
 from app.services import ai
+from app.services.terms import get_system_prompt
 
 
 def configure(monkeypatch, handler, **overrides):
@@ -55,7 +56,10 @@ def test_provider_and_model_switch(monkeypatch, base, model):
         assert request.headers["authorization"] == "Bearer test-secret-not-a-real-key"
         payload = json.loads(request.content)
         assert payload["model"] == model
-        assert payload["messages"] == [{"role": "user", "content": "안녕"}]
+        assert payload["messages"] == [
+            {"role": "system", "content": get_system_prompt()},
+            {"role": "user", "content": "안녕"},
+        ]
         return success_response()
 
     configure(monkeypatch, handler, ai_base_url=base, ai_model=model)
@@ -68,9 +72,9 @@ def test_context_limit_and_order(monkeypatch, turns):
 
     def handler(request):
         messages = json.loads(request.content)["messages"]
-        expected = []
+        expected = [{"role": "system", "content": get_system_prompt()}]
         if turns:
-            expected = [
+            expected += [
                 {"role": "user", "content": "q1"},
                 {"role": "assistant", "content": "a1"},
                 {"role": "user", "content": "q2"},

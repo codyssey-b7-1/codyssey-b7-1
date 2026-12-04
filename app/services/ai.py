@@ -10,13 +10,14 @@ import httpx
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.logging import logger
+from app.services.terms import get_system_prompt
 
 
 def _build_messages(
     question: str, history: list[tuple[str, str]], context_turns: int
 ) -> list[dict[str, str]]:
     """History must contain completed Q/A pairs in oldest-to-newest order."""
-    messages: list[dict[str, str]] = []
+    messages: list[dict[str, str]] = [{"role": "system", "content": get_system_prompt()}]
     for previous_question, previous_answer in history[-context_turns:] if context_turns else []:
         messages.append({"role": "user", "content": previous_question})
         messages.append({"role": "assistant", "content": previous_answer})
