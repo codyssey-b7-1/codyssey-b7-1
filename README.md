@@ -2,7 +2,7 @@
 
 코디세이 7-1 텀프로젝트 — FastAPI 웹 기반 AI 챗봇
 
-> 현재 상태: AI 호출 모듈, DB 모델, 화면이 합쳐졌습니다. 인증과 대화 저장은 구현 전입니다.
+> 현재 상태: AI 호출 모듈, DB 모델, 화면, 회원가입·로그인이 합쳐졌습니다. 채팅 API의 로그인 보호와 대화 저장은 구현 전입니다.
 
 ## 프로젝트 개요
 **코디세이 미션 용어 도우미** — 미션에 나오는 낯선 용어를 쉽게 풀어 주는 챗봇입니다.
@@ -37,7 +37,7 @@ uvicorn app.main:app --reload
 | --- | --- | --- |
 | `APP_ENV` | 실행 환경 이름 | `local` |
 | `DATABASE_URL` | DB 주소 | `sqlite:///./chatbot.db` |
-| `JWT_SECRET` | 로그인 토큰 서명 키 (인증 구현 후 사용) | 없음 |
+| `JWT_SECRET` | 로그인 토큰 서명 키. **필수**이며 32바이트 이상이어야 합니다. 없으면 로그인이 500 오류로 실패합니다. | 없음 |
 | `JWT_EXPIRE_MINUTES` | 토큰 유효 시간(분) | `60` |
 | `AI_API_KEY` | AI API 키 | 없음 |
 | `AI_BASE_URL` | OpenAI 호환 API 주소 (`https://`만 허용) | 없음 |
@@ -46,6 +46,8 @@ uvicorn app.main:app --reload
 | `AI_CONTEXT_TURNS` | 함께 보낼 이전 대화 수 | `5` |
 
 `JWT_SECRET` 생성: `python -c "import secrets; print(secrets.token_hex(32))"`
+
+서버를 켤 때 `JWT_SECRET`이나 AI 설정이 비어 있으면 `config_warning` 로그가 남습니다. 키 이름만 기록하고 값은 기록하지 않습니다.
 
 ## 프로젝트 구조
 ```text
@@ -61,6 +63,7 @@ scripts/         DB 확인 SQL
 tests/           테스트
 docs/            API 명세, AI 클라이언트
 Dockerfile       배포 이미지
+docker-compose.yml  배포 실행 설정
 ```
 
 ## 시스템 구조
@@ -137,17 +140,24 @@ python -c "import sqlite3,pathlib; [print(r) for r in sqlite3.connect('chatbot.d
 ## 배포
 Docker 이미지로 실행합니다.
 
+먼저 서버에 `.env`를 만듭니다(`.env.example` 복사 후 값 입력). 그다음:
+
 ```bash
-docker build -t codyssey-chatbot .
-docker run -d --name chatbot --restart unless-stopped \
-  --env-file .env -e DATABASE_URL=sqlite:////data/chatbot.db \
-  -p 8000:8000 -v chatbot-data:/data codyssey-chatbot
+docker compose up -d --build
 ```
 - 상태 확인: `http://<서버 주소>:8000/health`
-- 로그 확인: `docker logs -f chatbot`
+- 로그 확인: `docker compose logs -f`
+- 중지: `docker compose down` (DB 볼륨은 남습니다)
+- compose 없이 직접 실행:
+  ```bash
+  docker build -t codyssey-chatbot .
+  docker run -d --name chatbot --restart unless-stopped \
+    --env-file .env -e DATABASE_URL=sqlite:////data/chatbot.db \
+    -p 8000:8000 -v chatbot-data:/data codyssey-chatbot
+  ```
 - DB 확인: `docker exec chatbot python -c "import sqlite3,pathlib; [print(r) for r in sqlite3.connect('/data/chatbot.db').execute(pathlib.Path('scripts/check_logs.sql').read_text(encoding='utf-8'))]"`
 - DB는 `chatbot-data` 볼륨에 남습니다. 호스팅 서비스를 쓸 때도 `/data`가 유지되는 디스크인지 확인합니다.
-- **인증 구현 전에는 배포 서버에 `AI_API_KEY`를 넣지 않습니다.**
+- **채팅 API에 로그인 보호(토큰 없으면 401)가 적용되기 전에는 배포 서버에 `AI_API_KEY`를 넣지 않습니다.**
 - 서비스 URL: 배포 후 작성
 
 ## 팀 역할 및 작업 요약
