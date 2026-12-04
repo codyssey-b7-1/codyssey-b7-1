@@ -36,14 +36,17 @@ def env(monkeypatch):
         db.add_all([User(id=u.id, email=u.email, password_hash="x") for u in (ALICE, BOB)])
         db.commit()
 
-    state = {"user": ALICE, "histories": [], "answer": "테스트 응답"}
+    state = {"user": ALICE, "histories": [], "ai_user_ids": [], "answer": "테스트 응답"}
 
     def override_get_db():
         with TestSession() as session:
             yield session
 
-    async def fake_answer(question: str, history: list[tuple[str, str]]) -> str:
+    async def fake_answer(
+        question: str, history: list[tuple[str, str]], *, user_id: int | None = None
+    ) -> str:
         state["histories"].append(history)
+        state["ai_user_ids"].append(user_id)
         if isinstance(state["answer"], Exception):
             raise state["answer"]
         return state["answer"]
@@ -100,10 +103,11 @@ def test_list_sessions_only_mine_newest_first(env):
 
 
 def test_send_message_saves_question_and_answer(env):
-    client, TestSession, _ = env
+    client, TestSession, state = env
     session_id = _new_session(client)
     response = _ask(client, session_id, "  RAM이 뭐야?  ")
     assert response.status_code == 201
+    assert state["ai_user_ids"] == [ALICE.id]
     body = response.json()
     assert (body["session_id"], body["question"], body["answer"]) == (
         session_id, "RAM이 뭐야?", "테스트 응답"
