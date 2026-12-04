@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from app.services.terms import TERMS_PATH, load_terms
+from app.services.terms import TERMS_PATH, get_system_prompt, load_terms
 
 
 def test_project_glossary_is_valid_and_contains_core_terms(monkeypatch, tmp_path):
@@ -37,3 +37,16 @@ def test_invalid_json_and_missing_file_rejected(tmp_path):
     path.write_text("not JSON", encoding="utf-8")
     with pytest.raises(ValueError):
         load_terms(path)
+
+
+def test_system_prompt_includes_rules_and_every_glossary_entry():
+    prompt = get_system_prompt()
+    assert "코디세이 AI/SW 미션 용어 학습 도우미" in prompt
+    assert "용어집에 없는 기술 용어" in prompt
+    assert "직전 대화" in prompt
+    assert "민감" in prompt or "비밀값" in prompt
+    for term in load_terms():
+        assert term.term in prompt
+        assert term.meaning in prompt
+        assert term.category in prompt
+    assert get_system_prompt() is prompt
