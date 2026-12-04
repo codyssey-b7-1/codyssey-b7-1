@@ -464,15 +464,6 @@ html, body {
   text-overflow: ellipsis;
 }
 
-.preview-badge {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  background: var(--bg-active);
-  color: var(--accent);
-}
-
 .error-banner {
   display: flex;
   align-items: center;

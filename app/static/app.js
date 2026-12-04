@@ -8,16 +8,11 @@ import { hideErrorBanner, initErrorBanner } from "/static/js/ui.js";
 const authView = document.querySelector("#auth-view");
 const appView = document.querySelector("#app-view");
 const currentUserEmail = document.querySelector("#current-user-email");
-const previewBadge = document.querySelector("#preview-badge");
 
 const sidebar = document.querySelector("#sidebar");
 const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
 const sidebarToggleBtn = document.querySelector("#sidebar-toggle-btn");
 const sidebarCloseBtn = document.querySelector("#sidebar-close-btn");
-
-function isPreviewMode() {
-  return new URLSearchParams(window.location.search).get("preview") === "1";
-}
 
 function openSidebar() {
   sidebar.classList.add("is-open");
@@ -43,11 +38,10 @@ function showAuthView(message = "") {
   document.querySelector("#auth-email")?.focus();
 }
 
-function showAppView({ email = "", preview = false } = {}) {
+function showAppView({ email = "" } = {}) {
   authView.classList.add("hidden");
   appView.classList.remove("hidden");
-  previewBadge.classList.toggle("hidden", !preview);
-  currentUserEmail.textContent = preview ? "preview@codyssey.local" : (email || getUserEmail() || "로그인 사용자");
+  currentUserEmail.textContent = email || getUserEmail() || "로그인 사용자";
   loadSessions();
   document.querySelector("#question")?.focus();
 }
@@ -75,9 +69,7 @@ function bootstrap() {
   initChat();
 
   setUnauthorizedHandler((message) => {
-    if (!isPreviewMode()) {
-      showAuthView(message);
-    }
+    showAuthView(message);
   });
 
   initAuth({
@@ -88,11 +80,6 @@ function bootstrap() {
       showAuthView();
     },
   });
-
-  if (isPreviewMode()) {
-    showAppView({ preview: true });
-    return;
-  }
 
   if (getToken()) {
     showAppView({ email: getUserEmail() });
