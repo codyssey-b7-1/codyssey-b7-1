@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 import jwt
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import get_settings
 from app.core.errors import AppError
@@ -9,6 +11,7 @@ from app.core.logging import logger
 
 ALGORITHM = "HS256"
 MIN_SECRET_BYTES = 32  # HS256 권장 최소 길이 (RFC 7518)
+bearer_scheme = HTTPBearer(auto_error=False)  # 헤더가 없을 때 403 대신 우리 형식의 401을 주기 위해
 
 
 @dataclass
@@ -49,11 +52,10 @@ def decode_access_token(token: str) -> CurrentUser:
         raise AppError(401, "UNAUTHORIZED", "로그인이 만료되었거나 올바르지 않습니다.") from exc
 
 
-def get_current_user() -> CurrentUser:
-    """임시 로그인 사용자.
-
-    TODO(A): Authorization 헤더의 JWT를 decode_access_token으로 검증하도록 교체한다.
-    교체하면 토큰 없이 채팅 API를 부르는 테스트가 401로 바뀌므로, users 모델 연결 때 팀과 맞춰서 진행한다.
-    교체 전에는 누구나 챗봇 API를 쓸 수 있으므로 AI API 키를 배포 서버에 넣지 않는다.
-    """
-    return CurrentUser(id=1, email="dev@example.com")
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> CurrentUser:
+    """Authorization: Bearer <토큰>을 검증해 로그인한 사용자를 돌려준다. 없거나 잘못되면 401."""
+    if credentials is None:  # 헤더가 없거나 Bearer 형식이 아님
+        raise AppError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
+    return decode_access_token(credentials.credentials)

@@ -161,3 +161,29 @@ def test_login_wrong_password_and_unknown_email_look_the_same(client):
     assert wrong_pw.status_code == no_user.status_code == 401
     assert wrong_pw.json() == no_user.json()
     assert wrong_pw.json()["error"] == "INVALID_CREDENTIALS"
+
+
+# ---- 채팅 API 보호: get_current_user (실제 토큰 검증, 바꿔 끼우지 않음) ----
+
+@pytest.mark.parametrize("headers", [
+    {},                                         # 헤더 없음
+    {"Authorization": "Bearer not.a.jwt"},      # 엉터리 토큰
+    {"Authorization": "Basic YWxpY2U6cHc="},    # Bearer가 아닌 형식
+])
+def test_chat_api_requires_valid_token(client, headers):
+    c, _ = client
+    response = c.get("/chat/sessions", headers=headers)
+    assert response.status_code == 401
+    assert response.json()["error"] == "UNAUTHORIZED"
+
+
+def test_chat_api_works_with_login_token(client):
+    c, _ = client
+    _signup(c)
+    token = c.post("/auth/login", json={"email": "alice@example.com", "password": "pw123456"}).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    created = c.post("/chat/sessions", headers=headers)
+    assert created.status_code == 201
+    listed = c.get("/chat/sessions", headers=headers)
+    assert [s["id"] for s in listed.json()] == [created.json()["id"]]
