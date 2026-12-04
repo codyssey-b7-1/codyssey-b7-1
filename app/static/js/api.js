@@ -37,11 +37,14 @@ export function setUnauthorizedHandler(handler) {
 }
 
 const DEFAULT_ERROR_MESSAGES = {
+  INVALID_CREDENTIALS: "이메일 또는 비밀번호가 올바르지 않습니다.",
+  DUPLICATE_EMAIL: "이미 가입된 이메일입니다.",
   UNAUTHORIZED: "로그인이 필요하거나 세션이 만료되었습니다. 다시 로그인해 주세요.",
   NOT_FOUND: "요청한 대화를 찾을 수 없습니다.",
   INVALID_INPUT: "입력값을 다시 확인해 주세요.",
   AI_ERROR: "AI 응답 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.",
   AI_TIMEOUT: "현재 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.",
+  DB_ERROR: "대화를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
 };
 
 export async function request(path, { method = "GET", body = null, auth = true } = {}) {
