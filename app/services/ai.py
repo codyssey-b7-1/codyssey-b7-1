@@ -71,10 +71,13 @@ async def generate_answer(question: str, history: list[tuple[str, str]]) -> str:
         failure("invalid_config")
         raise AppError(502, "AI_ERROR", "AI 서비스 설정을 확인해 주세요.") from None
 
-    payload = {
-        "model": settings.ai_model.strip(),
-        "messages": _build_messages(question, history, settings.ai_context_turns),
-    }
+    try:
+        messages = _build_messages(question, history, settings.ai_context_turns)
+    except (OSError, ValueError):
+        failure("glossary_unavailable")
+        raise AppError(502, "AI_ERROR", "용어 학습 서비스 설정을 확인해 주세요.") from None
+
+    payload = {"model": settings.ai_model.strip(), "messages": messages}
     logger.info("ai_provider_call_start request_id=%s", request_id)
     try:
         # httpx limits individual I/O phases; asyncio also limits total wall time.

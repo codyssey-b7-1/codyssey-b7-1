@@ -210,3 +210,20 @@ def test_route_error_contract(
         assert response.json()["error"] == code
         assert response.json()["message"]
         assert client.get("/health").json() == {"status": "ok"}
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError("private path"), ValueError("private data")])
+def test_glossary_failure_stops_provider_call(monkeypatch, caplog, error):
+    configure(monkeypatch, lambda request: pytest.fail("invalid glossary must not call provider"))
+
+    def broken_prompt():
+        raise error
+
+    monkeypatch.setattr(ai, "get_system_prompt", broken_prompt)
+    with pytest.raises(AppError) as caught:
+        asyncio.run(ai.generate_answer("private question", []))
+    assert (caught.value.status_code, caught.value.code) == (502, "AI_ERROR")
+    assert "reason=glossary_unavailable" in caplog.text
+    assert "private path" not in caplog.text
+    assert "private data" not in caplog.text
+    assert "private question" not in caplog.text
