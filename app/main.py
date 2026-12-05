@@ -13,7 +13,7 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import logger, setup_logging
 from app.db import models  # noqa: F401  (테이블 등록)
-from app.db.database import Base, engine
+from app.db.database import Base, engine, ensure_session_deleted_at
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -36,6 +36,7 @@ def warn_on_missing_config() -> None:
 async def lifespan(app: FastAPI):
     warn_on_missing_config()
     Base.metadata.create_all(bind=engine)
+    ensure_session_deleted_at(engine)
     yield
 
 

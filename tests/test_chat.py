@@ -102,6 +102,31 @@ def test_list_sessions_only_mine_newest_first(env):
     assert [s["id"] for s in client.get("/chat/sessions").json()] == [second, first]
 
 
+def test_delete_session_hides_it_but_keeps_log(env):
+    client, TestSession, state = env
+    session_id = _new_session(client)
+    _ask(client, session_id, "삭제할 질문")
+    other = _new_session(client)
+
+    assert client.delete(f"/chat/sessions/{session_id}").status_code == 204
+    assert [s["id"] for s in client.get("/chat/sessions").json()] == [other]
+    assert client.get(f"/chat/sessions/{session_id}/messages").status_code == 404
+    assert _ask(client, session_id).status_code == 404
+    assert client.delete(f"/chat/sessions/{session_id}").status_code == 404
+    with TestSession() as db:  # 지워도 DB에는 질문·답변 로그가 남는다
+        assert db.get(ChatSession, session_id).deleted_at is not None
+        assert db.query(Message).filter_by(session_id=session_id).count() == 1
+
+
+def test_cannot_delete_other_users_session(env):
+    client, TestSession, state = env
+    session_id = _new_session(client)
+    state["user"] = BOB
+    assert client.delete(f"/chat/sessions/{session_id}").status_code == 404
+    state["user"] = ALICE
+    assert [s["id"] for s in client.get("/chat/sessions").json()] == [session_id]
+
+
 def test_question_length_limit_is_500(env):
     client, _, _ = env
     session_id = _new_session(client)

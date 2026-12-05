@@ -12,11 +12,13 @@
 | GET | `/chat/sessions` | O | - | 200 내 세션 배열 (최근 생성 순) |
 | POST | `/chat/sessions/{id}/messages` | O | `{"question"}` | 201 `{"id","session_id","question","answer","created_at"}` |
 | GET | `/chat/sessions/{id}/messages` | O | - | 200 메시지 배열 (오래된 순) |
+| DELETE | `/chat/sessions/{id}` | O | - | 204 (본문 없음) |
 
 채팅 규칙
 - 모든 시간은 UTC로 응답한다 (예: `2026-12-04T09:00:00Z`).
 - 질문과 답변은 AI 답변을 받은 뒤 한 번에 저장한다. AI 호출이 실패하면 아무것도 저장하지 않는다.
 - 대화 제목: 새 세션은 `"새 대화"`. 첫 질문을 보내면 질문 앞 24자(넘으면 끝에 `…`)로 바뀌어 저장된다.
+- 대화 삭제: 목록과 조회 API에서 숨기는 방식이다. 질문·답변은 DB(`messages`)에 로그로 남고 `chat_sessions.deleted_at`에 삭제 시각이 기록된다. 삭제한 대화에 질문하거나 다시 삭제하면 404.
 - AI에는 같은 세션의 최근 대화 `AI_CONTEXT_TURNS`개(기본 5)를 오래된 순으로 함께 보낸다.
 
 회원가입·로그인 입력 규칙
