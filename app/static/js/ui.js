@@ -53,13 +53,43 @@ async function copyToClipboard(text) {
   helper.remove();
 }
 
+// AI 답변은 일반 텍스트로 받는다. 단계 제목(①~④)과 목록만 줄 단위로 꾸미고,
+// 모든 글자는 textContent로 넣어 HTML로 해석되지 않게 한다.
+const STEP_HEADING = /^[①②③④⑤]/;
+const MAX_HEADING_LENGTH = 30;
+const BULLET_PREFIX = /^[-*•]\s+/;
+
+function renderAnswerText(bubble, text) {
+  bubble.classList.add("is-rich");
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    const el = document.createElement("div");
+    if (!line) {
+      el.className = "message-gap";
+    } else if (STEP_HEADING.test(line) && line.length <= MAX_HEADING_LENGTH) {
+      el.className = "message-heading";
+      el.textContent = line;
+    } else if (BULLET_PREFIX.test(line)) {
+      el.className = "message-bullet";
+      el.textContent = `• ${line.replace(BULLET_PREFIX, "")}`;
+    } else {
+      el.textContent = line;
+    }
+    bubble.appendChild(el);
+  }
+}
+
 export function createMessageElement({ role, text, createdAt = "", isError = false }) {
   const row = document.createElement("div");
   row.className = `message-row ${role === "user" ? "is-user" : "is-ai"}${isError ? " is-error" : ""}`;
 
   const bubble = document.createElement("div");
   bubble.className = "message-bubble";
-  bubble.textContent = text;
+  if (role === "ai" && !isError) {
+    renderAnswerText(bubble, text);
+  } else {
+    bubble.textContent = text;
+  }
   row.appendChild(bubble);
 
   const showCopy = role === "ai" && !isError && Boolean(text);
