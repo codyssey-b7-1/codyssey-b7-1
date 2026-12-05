@@ -3,6 +3,7 @@ import { clearAuthAlert, initAuth, showAuthAlert } from "/static/js/auth.js";
 import { initChat } from "/static/js/chat.js";
 import { initSessions, loadSessions, resetSessions } from "/static/js/sessions.js";
 import { initTheme } from "/static/js/theme.js";
+import { typeText } from "/static/js/typing.js";
 import { hideErrorBanner, initErrorBanner } from "/static/js/ui.js";
 
 const authView = document.querySelector("#auth-view");
@@ -35,6 +36,7 @@ function showAuthView(message = "") {
   } else {
     clearAuthAlert();
   }
+  typeText(document.querySelector("#brand-subtitle"));
   document.querySelector("#auth-email")?.focus();
 }
 
@@ -45,6 +47,7 @@ function showAppView({ email = "" } = {}) {
   currentUserEmail.textContent = shownEmail;
   currentUserEmail.title = shownEmail;
   loadSessions();
+  typeText(document.querySelector("#empty-title"));
   document.querySelector("#question")?.focus();
 }
 
