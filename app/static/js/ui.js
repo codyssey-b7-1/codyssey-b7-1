@@ -1,9 +1,13 @@
+import { renderPromptChips } from "./suggestions.js";
+
 const errorBanner = document.querySelector("#error-banner");
 const errorBannerText = document.querySelector("#error-banner-text");
 const errorBannerClose = document.querySelector("#error-banner-close");
 const chatMessages = document.querySelector("#chat-messages");
 const emptyState = document.querySelector("#empty-state");
 const messageList = document.querySelector("#message-list");
+
+renderPromptChips();
 
 export function initErrorBanner() {
   errorBannerClose?.addEventListener("click", hideErrorBanner);
@@ -60,24 +64,44 @@ const STEP_HEADING = /^[①②③④⑤]/;
 const MAX_HEADING_LENGTH = 30;
 const BULLET_PREFIX = /^[-*•]\s+/;
 
+// 모델이 "① 한 줄 뜻: 내용"처럼 제목과 내용을 한 줄에 쓰는 경우가 있어, 첫 콜론에서 나눠 보여 준다.
+function splitStepHeading(line) {
+  if (!STEP_HEADING.test(line)) return null;
+  const colon = line.search(/[:：]/);
+  if (colon !== -1 && colon <= MAX_HEADING_LENGTH) {
+    return { heading: line.slice(0, colon).trim(), body: line.slice(colon + 1).trim() };
+  }
+  if (line.length <= MAX_HEADING_LENGTH) return { heading: line, body: "" };
+  return null;
+}
+
+function appendLine(bubble, className, text) {
+  const el = document.createElement("div");
+  if (className) el.className = className;
+  el.textContent = text;
+  bubble.appendChild(el);
+}
+
 function renderAnswerText(bubble, text) {
   bubble.classList.add("is-rich");
   for (const rawLine of text.split("\n")) {
     const line = rawLine.trim();
-    const el = document.createElement("div");
+    const step = splitStepHeading(line);
     if (!line) {
-      el.className = "message-gap";
-    } else if (STEP_HEADING.test(line) && line.length <= MAX_HEADING_LENGTH) {
-      el.className = "message-heading";
+      appendLine(bubble, "message-gap", "");
+    } else if (step) {
       // 픽셀 글꼴에서는 ①~④가 작게 뭉개져 [1]~[4]로 바꿔 보여 준다. 복사에는 원문이 쓰인다.
-      el.textContent = line.replace(STEP_HEADING, (mark) => `[${STEP_NUMBERS.indexOf(mark) + 1}]`);
+      appendLine(
+        bubble,
+        "message-heading",
+        step.heading.replace(STEP_HEADING, (mark) => `[${STEP_NUMBERS.indexOf(mark) + 1}]`)
+      );
+      if (step.body) appendLine(bubble, "", step.body);
     } else if (BULLET_PREFIX.test(line)) {
-      el.className = "message-bullet";
-      el.textContent = `• ${line.replace(BULLET_PREFIX, "")}`;
+      appendLine(bubble, "message-bullet", `• ${line.replace(BULLET_PREFIX, "")}`);
     } else {
-      el.textContent = line;
+      appendLine(bubble, "", line);
     }
-    bubble.appendChild(el);
   }
 }
 
@@ -134,6 +158,7 @@ export function createMessageElement({ role, text, createdAt = "", isError = fal
 
 export function clearMessages() {
   messageList.innerHTML = "";
+  renderPromptChips();
   emptyState.classList.remove("hidden");
 }
 
@@ -149,6 +174,7 @@ export function renderMessages(messages) {
   messageList.innerHTML = "";
 
   if (!messages || messages.length === 0) {
+    renderPromptChips();
     emptyState.classList.remove("hidden");
     return;
   }
