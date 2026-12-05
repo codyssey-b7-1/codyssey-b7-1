@@ -57,7 +57,7 @@ def test_provider_and_model_switch(monkeypatch, base, model):
         payload = json.loads(request.content)
         assert payload["model"] == model
         assert payload["messages"] == [
-            {"role": "system", "content": get_system_prompt()},
+            {"role": "system", "content": get_system_prompt("안녕")},
             {"role": "user", "content": "안녕"},
         ]
         return success_response()
@@ -72,7 +72,9 @@ def test_context_limit_and_order(monkeypatch, turns):
 
     def handler(request):
         messages = json.loads(request.content)["messages"]
-        expected = [{"role": "system", "content": get_system_prompt()}]
+        expected = [{"role": "system", "content": get_system_prompt(
+            "new question", history[-turns:] if turns else []
+        )}]
         if turns:
             expected += [
                 {"role": "user", "content": "q1"},
@@ -217,7 +219,7 @@ def test_route_error_contract(
 def test_glossary_failure_stops_provider_call(monkeypatch, caplog, error):
     configure(monkeypatch, lambda request: pytest.fail("invalid glossary must not call provider"))
 
-    def broken_prompt():
+    def broken_prompt(*args):
         raise error
 
     monkeypatch.setattr(ai, "get_system_prompt", broken_prompt)
@@ -229,3 +231,45 @@ def test_glossary_failure_stops_provider_call(monkeypatch, caplog, error):
     assert "private path" not in caplog.text
     assert "private data" not in caplog.text
     assert "private question" not in caplog.text
+
+
+def test_followup_uses_only_enabled_context():
+    history = [("JWT가 뭐야?", "토큰 설명")]
+    question = "그럼 이걸 어떻게 써?"
+    with_context = ai._build_messages(question, history, 1)
+    without_context = ai._build_messages(question, history, 0)
+    assert "놀이공원 손목띠" in with_context[0]["content"]
+    assert "놀이공원 손목띠" not in without_context[0]["content"]
+    assert len(without_context) == 2
+
+
+def test_unregistered_term_uses_real_payload_contract_with_mock_provider(monkeypatch):
+    def handler(request):
+        messages = json.loads(request.content)["messages"]
+        assert messages[0]["role"] == "system"
+        assert "[]" in messages[0]["content"]
+        assert "일반 지식으로 설명" in messages[0]["content"]
+        assert messages[-1] == {"role": "user", "content": "Docker가 뭐야?"}
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Mock Docker answer"}}]})
+
+    configure(monkeypatch, handler)
+    assert asyncio.run(ai.generate_answer("Docker가 뭐야?", [])) == "Mock Docker answer"
+
+
+@pytest.mark.parametrize("usage", [None, [], {"prompt_tokens": "private detail"},
+                                  {"prompt_tokens": True}, {"prompt_tokens": 321, "completion_tokens": 99}])
+def test_optional_usage_logging_does_not_break_response(monkeypatch, caplog, usage):
+    import logging
+
+    caplog.set_level(logging.INFO, logger="chatbot")
+    body = success_response().json()
+    body["usage"] = usage
+    configure(monkeypatch, lambda request: httpx.Response(200, json=body))
+    assert asyncio.run(ai.generate_answer("JWT가 뭐야?", [], user_id=42)) == "정상 응답"
+    assert "system_prompt_chars=" in caplog.text
+    assert "private detail" not in caplog.text
+    if isinstance(usage, dict) and type(usage.get("prompt_tokens")) is int:
+        assert "ai_provider_usage user_id=42" in caplog.text
+        assert "prompt_tokens=321" in caplog.text
+    else:
+        assert "ai_provider_usage" not in caplog.text

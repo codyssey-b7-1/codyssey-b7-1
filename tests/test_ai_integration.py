@@ -87,11 +87,13 @@ def test_login_prompt_context_and_saved_messages(integrated_chat):
     assert ask(client, headers, session_id, "JWT가 뭐야?").status_code == 201
     assert ask(client, headers, session_id, "그럼 여기서는 어떻게 써?").status_code == 201
     assert state["calls"][0]["messages"] == [
-        {"role": "system", "content": get_system_prompt()},
+        {"role": "system", "content": get_system_prompt("JWT가 뭐야?")},
         {"role": "user", "content": "JWT가 뭐야?"},
     ]
     assert state["calls"][1]["messages"] == [
-        {"role": "system", "content": get_system_prompt()},
+        {"role": "system", "content": get_system_prompt(
+            "그럼 여기서는 어떻게 써?", [("JWT가 뭐야?", "검증용 응답")]
+        )},
         {"role": "user", "content": "JWT가 뭐야?"},
         {"role": "assistant", "content": "검증용 응답"},
         {"role": "user", "content": "그럼 여기서는 어떻게 써?"},
@@ -104,6 +106,8 @@ def test_login_prompt_context_and_saved_messages(integrated_chat):
     new_id = new_session(client, headers)
     assert ask(client, headers, new_id, "SQLite가 뭐야?").status_code == 201
     assert len(state["calls"][-1]["messages"]) == 2
+    assert "놀이공원 손목띠" not in state["calls"][-1]["messages"][0]["content"]
+    assert "SQLite" in state["calls"][-1]["messages"][0]["content"]
     _, other = register_and_login(client, "other@example.test")
     before = len(state["calls"])
     assert ask(client, other, session_id, "다른 사람의 세션").status_code == 404

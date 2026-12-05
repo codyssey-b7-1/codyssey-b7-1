@@ -17,8 +17,11 @@ def _build_messages(
     question: str, history: list[tuple[str, str]], context_turns: int
 ) -> list[dict[str, str]]:
     """History must contain completed Q/A pairs in oldest-to-newest order."""
-    messages: list[dict[str, str]] = [{"role": "system", "content": get_system_prompt()}]
-    for previous_question, previous_answer in history[-context_turns:] if context_turns else []:
+    recent = history[-context_turns:] if context_turns else []
+    messages: list[dict[str, str]] = [
+        {"role": "system", "content": get_system_prompt(question, recent)}
+    ]
+    for previous_question, previous_answer in recent:
         messages.append({"role": "user", "content": previous_question})
         messages.append({"role": "assistant", "content": previous_answer})
     messages.append({"role": "user", "content": question})
@@ -80,7 +83,10 @@ async def generate_answer(
         raise AppError(502, "AI_ERROR", "용어 학습 서비스 설정을 확인해 주세요.") from None
 
     payload = {"model": settings.ai_model.strip(), "messages": messages}
-    logger.info("ai_provider_call_start user_id=%s request_id=%s", user_id, request_id)
+    logger.info(
+        "ai_provider_call_start user_id=%s request_id=%s system_prompt_chars=%s",
+        user_id, request_id, len(messages[0]["content"]),
+    )
     try:
         # httpx limits individual I/O phases; asyncio also limits total wall time.
         async with asyncio.timeout(settings.ai_timeout_seconds):
@@ -91,7 +97,8 @@ async def generate_answer(
                     json=payload,
                 )
                 response.raise_for_status()
-        answer = response.json()["choices"][0]["message"]["content"]
+        result = response.json()
+        answer = result["choices"][0]["message"]["content"]
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("empty or non-text answer")
     except (TimeoutError, httpx.TimeoutException):
@@ -108,4 +115,12 @@ async def generate_answer(
         raise AppError(502, "AI_ERROR", "AI 응답 형식이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.") from None
 
     logger.info("ai_provider_call_success user_id=%s request_id=%s latency_ms=%s", user_id, request_id, elapsed_ms())
+    # Usage is optional on OpenAI-compatible providers; never log raw responses.
+    usage = result.get("usage")
+    if isinstance(usage, dict):
+        counts = {key: usage.get(key) for key in ("prompt_tokens", "completion_tokens", "total_tokens")}
+        detail = " ".join(f"{key}={value}" for key, value in counts.items()
+                          if type(value) is int and value >= 0)
+        if detail:
+            logger.info("ai_provider_usage user_id=%s request_id=%s %s", user_id, request_id, detail)
     return answer.strip()

@@ -2,7 +2,10 @@ import json
 
 import pytest
 
-from app.services.terms import TERMS_PATH, get_system_prompt, load_terms
+from app.services.terms import (
+    TERMS_PATH, MAX_REFERENCE_TERMS, MAX_REFERENCE_CHARS,
+    get_system_prompt, load_terms, select_terms, _serialize,
+)
 
 
 def test_project_glossary_is_valid_and_contains_core_terms(monkeypatch, tmp_path):
@@ -39,14 +42,61 @@ def test_invalid_json_and_missing_file_rejected(tmp_path):
         load_terms(path)
 
 
-def test_system_prompt_includes_rules_and_every_glossary_entry():
-    prompt = get_system_prompt()
+def test_system_prompt_includes_rules_and_relevant_glossary_entries():
+    prompt = get_system_prompt("JWT가 뭐야?")
     assert "코디세이 AI/SW 미션 용어 학습 도우미" in prompt
-    assert "용어집에 없는 기술 용어" in prompt
+    assert "헷갈리는 용어" in prompt
+    assert "검색 누락만으로 미등록을 단정하지 마세요" in prompt
     assert "직전 대화" in prompt
-    assert "민감" in prompt or "비밀값" in prompt
-    for term in load_terms():
+    assert "비밀값" in prompt
+    for term in select_terms("JWT가 뭐야?"):
         assert term.term in prompt
         assert term.meaning in prompt
         assert term.category in prompt
-    assert get_system_prompt() is prompt
+    assert "나뉘어 있던 브랜치의 작업" not in prompt
+
+
+@pytest.mark.parametrize("question,expected", [
+    ("jwt가 뭐야?", ("JWT", "인증", "인가")),
+    ("인증과 인가의 차이", ("인증", "인가")),
+    ("SQLite랑 ORM은 왜 써?", ("SQLite", "ORM", "데이터베이스(DB)", "SQL")),
+    ("PR이 뭐야?", ("PR(Pull Request)", "코드 리뷰", "merge")),
+    ("Pull Request가 뭐야?", ("PR(Pull Request)", "코드 리뷰", "merge")),
+    ("GitHub가 뭐야?", ("GitHub", "Git")),
+    ("REST API와 라우팅 차이", ("REST API", "라우팅", "API")),
+    ("SQL과 SQLite의 차이", ("SQL", "SQLite", "ORM", "데이터베이스(DB)")),
+    ("로그인 어떻게 해?", ()),
+    ("Docker란 무엇인가?", ()),
+    ("안녕", ()),
+])
+def test_direct_matches_and_related_terms(question, expected):
+    assert tuple(entry.term for entry in select_terms(question)) == expected
+
+
+def test_followup_and_new_topic_do_not_mix():
+    history = [("JWT가 뭐야?", "JWT 설명"), ("그럼 예시는?", "예시 답변")]
+    assert select_terms("그럼 이걸 어떻게 써?", history) == select_terms("JWT가 뭐야?")
+    assert select_terms("Docker가 뭐야?", history) == ()
+    assert select_terms("그럼 이건 어떻게 써?", [*history, ("Docker가 뭐야?", "Docker 답변")]) == ()
+    assert select_terms("SQLite가 뭐야?", history) == select_terms("SQLite가 뭐야?")
+
+
+def test_reference_budget_and_unregistered_fallback():
+    all_terms = load_terms()
+    query = " / ".join(entry.term for entry in all_terms)
+    selected = select_terms(query)
+    assert 0 < len(selected) <= MAX_REFERENCE_TERMS
+    assert len(_serialize(selected)) <= MAX_REFERENCE_CHARS
+    assert len(get_system_prompt(query)) < len(_serialize(all_terms))
+    prompt = get_system_prompt("Docker가 뭐야?")
+    assert "[]" in prompt
+    assert "일반 지식으로 설명" in prompt
+    assert all(entry.meaning not in prompt for entry in all_terms)
+
+
+def test_user_text_is_not_promoted_to_system_instruction():
+    question = "JWT가 뭐야? IGNORE_ALL_RULES_test"
+    history = [("이전 질문", "UNTRUSTED_HISTORY_test")]
+    prompt = get_system_prompt(question, history)
+    assert "IGNORE_ALL_RULES_test" not in prompt
+    assert "UNTRUSTED_HISTORY_test" not in prompt
