@@ -64,14 +64,37 @@ const STEP_HEADING = /^[①②③④⑤]/;
 const MAX_HEADING_LENGTH = 30;
 const BULLET_PREFIX = /^[-*•]\s+/;
 
-// 모델이 "① 한 줄 뜻: 내용"처럼 제목과 내용을 한 줄에 쓰는 경우가 있어, 첫 콜론에서 나눠 보여 준다.
+// 모델이 단계 제목을 "① 한 줄 뜻", "한 줄 뜻", "1. 한 줄 뜻:", "**한 줄 뜻**", "[1] 한 줄 뜻: 내용" 등
+// 여러 모양으로 쓰므로, 제목 이름(한 줄 뜻 등)으로 알아보고 같은 모양으로 맞춰 보여 준다.
+const STEP_LABELS = ["한 줄 뜻", "일상 비유", "미션에서 쓰이는 상황", "헷갈리는 용어"];
+const STEP_LINE = new RegExp(
+  "^(?:#{1,6}\\s*)?(?:\\*\\*|__)?\\s*(?:[①②③④⑤]|\\[\\d\\]|\\d[.)])?\\s*" +
+    `(${STEP_LABELS.join("|")})` +
+    "([^:：\\n]{0,30}?)(?:\\*\\*|__)?\\s*(?:[:：]\\s*(.*))?$"
+);
+
+function stripInlineMarkdown(text) {
+  return text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s+/, "");
+}
+
 function splitStepHeading(line) {
-  if (!STEP_HEADING.test(line)) return null;
-  const colon = line.search(/[:：]/);
-  if (colon !== -1 && colon <= MAX_HEADING_LENGTH) {
-    return { heading: line.slice(0, colon).trim(), body: line.slice(colon + 1).trim() };
+  const matched = STEP_LINE.exec(line);
+  if (matched) {
+    const [, label, suffix, body = ""] = matched;
+    // 제목 뒤에 콜론 없이 문장이 이어지면(예: "일상 비유처럼 ...") 제목이 아니라 본문이다.
+    if (!body && suffix.trim().length > 0 && !suffix.trim().startsWith("(")) return null;
+    return { number: STEP_LABELS.indexOf(label) + 1, title: `${label}${suffix}`.trim(), body: body.trim() };
   }
-  if (line.length <= MAX_HEADING_LENGTH) return { heading: line, body: "" };
+  // 알려진 제목이 아니어도 ①~⑤로 시작하는 짧은 줄은 제목으로 본다. (모델이 만든 소제목)
+  if (STEP_HEADING.test(line)) {
+    const colon = line.search(/[:：]/);
+    if (colon !== -1 && colon <= MAX_HEADING_LENGTH) {
+      return { number: STEP_NUMBERS.indexOf(line[0]) + 1, title: line.slice(1, colon).trim(), body: line.slice(colon + 1).trim() };
+    }
+    if (line.length <= MAX_HEADING_LENGTH) {
+      return { number: STEP_NUMBERS.indexOf(line[0]) + 1, title: line.slice(1).trim(), body: "" };
+    }
+  }
   return null;
 }
 
@@ -85,17 +108,13 @@ function appendLine(bubble, className, text) {
 function renderAnswerText(bubble, text) {
   bubble.classList.add("is-rich");
   for (const rawLine of text.split("\n")) {
-    const line = rawLine.trim();
+    const line = stripInlineMarkdown(rawLine.trim());
     const step = splitStepHeading(line);
     if (!line) {
       appendLine(bubble, "message-gap", "");
     } else if (step) {
       // 픽셀 글꼴에서는 ①~④가 작게 뭉개져 [1]~[4]로 바꿔 보여 준다. 복사에는 원문이 쓰인다.
-      appendLine(
-        bubble,
-        "message-heading",
-        step.heading.replace(STEP_HEADING, (mark) => `[${STEP_NUMBERS.indexOf(mark) + 1}]`)
-      );
+      appendLine(bubble, "message-heading", `[${step.number}] ${step.title}`);
       if (step.body) appendLine(bubble, "", step.body);
     } else if (BULLET_PREFIX.test(line)) {
       appendLine(bubble, "message-bullet", `• ${line.replace(BULLET_PREFIX, "")}`);
