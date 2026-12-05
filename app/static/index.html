@@ -17,10 +17,14 @@
     </div>
 
     <div class="auth-card">
+      <div class="auth-titlebar" aria-hidden="true">
+        <span class="titlebar-dots"><i></i><i></i><i></i></span>
+        <span class="titlebar-text">mission-helper ~ login</span>
+      </div>
       <header class="auth-header">
         <div class="brand-mark" aria-hidden="true">AI</div>
         <h1 class="brand-title">코디세이 미션 용어 도우미</h1>
-        <p class="brand-subtitle">미션에 나오는 낯선 용어를 쉽게 풀어 드려요.</p>
+        <p id="brand-subtitle" class="brand-subtitle" data-typing>미션에 나오는 낯선 용어를 쉽게 풀어 드려요.</p>
       </header>
 
       <div class="auth-tabs" role="tablist" aria-label="인증 모드 선택">
@@ -53,7 +57,7 @@
     <aside id="sidebar" class="sidebar" aria-label="대화 목록">
       <div class="sidebar-header">
         <div class="sidebar-brand">
-          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-prompt" aria-hidden="true">&gt;_</span>
           <span>미션 용어 도우미</span>
         </div>
         <button type="button" id="sidebar-close-btn" class="icon-btn mobile-only" aria-label="사이드바 닫기">✕</button>
@@ -93,8 +97,8 @@
 
       <section id="chat-messages" class="chat-messages" aria-live="polite">
         <div id="empty-state" class="empty-state">
-          <div class="empty-state-icon" aria-hidden="true">💬</div>
-          <h3>어떤 용어가 헷갈리시나요?</h3>
+          <div class="empty-state-icon" aria-hidden="true">&gt;_</div>
+          <h3 id="empty-title" data-typing>어떤 용어가 헷갈리시나요?</h3>
           <p>미션에 나오는 낯선 용어를 물어보면 한 줄 뜻과 일상 비유로 쉽게 풀어 드려요.</p>
           <div class="prompt-chips">
             <button type="button" class="prompt-chip" data-prompt="JWT가 뭐야?">JWT가 뭐야?</button>
@@ -109,15 +113,18 @@
 
       <footer class="chat-composer-wrap">
         <form id="chat-form" class="chat-composer" method="post" novalidate>
-          <textarea
-            id="question"
-            name="question"
-            rows="1"
-            maxlength="2000"
-            placeholder="궁금한 미션 용어를 입력하세요... (Enter 전송, Shift+Enter 줄바꿈)"
-            aria-label="질문 입력"
-            required
-          ></textarea>
+          <div class="composer-row">
+            <span class="composer-prompt" aria-hidden="true">&gt;</span>
+            <textarea
+              id="question"
+              name="question"
+              rows="1"
+              maxlength="2000"
+              placeholder="궁금한 미션 용어를 입력하세요... (Enter 전송, Shift+Enter 줄바꿈)"
+              aria-label="질문 입력"
+              required
+            ></textarea>
+          </div>
           <div class="composer-footer">
             <span id="char-count" class="char-count">0 / 2000</span>
             <button type="submit" id="send-btn" class="btn btn-primary btn-sm">보내기</button>

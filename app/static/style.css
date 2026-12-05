@@ -1,3 +1,12 @@
+/* 제목·버튼용 한글 픽셀 글꼴 갈무리(SIL OFL 1.1, 라이선스: /static/fonts/OFL.txt). 본문은 읽기 편한 기본 글꼴을 그대로 쓴다. */
+@font-face {
+  font-family: "Galmuri";
+  src: url("/static/fonts/Galmuri11-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* 디자인 토큰: 라이트(기본) / 다크 모드 */
 :root {
   --bg-page: #f8fafc;
@@ -34,9 +43,11 @@
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
   --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --pixel-font: "Galmuri", system-ui, sans-serif;
+  --pixel-line: #1e293b;
   --sidebar-width: 272px;
 }
 
@@ -71,6 +82,8 @@
   --success-bg: #052e16;
   --success-text: #86efac;
   --success-border: #14532d;
+
+  --pixel-line: #64748b;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.35);
@@ -787,4 +800,182 @@ textarea:focus-visible {
 .sidebar-nav::-webkit-scrollbar-track,
 .chat-messages::-webkit-scrollbar-track {
   background: transparent;
+}
+
+
+/* ===== 터미널(픽셀) 분위기 ===== */
+.brand-title,
+.sidebar-brand,
+.chat-title,
+.auth-tab,
+.empty-state h3,
+.empty-state-icon,
+.sidebar-section-label,
+.btn-primary,
+.brand-mark,
+.titlebar-text,
+.brand-prompt,
+.composer-prompt,
+.message-bubble .message-heading {
+  font-family: var(--pixel-font);
+  font-weight: 700;
+  font-synthesis: none;
+}
+
+/* 점 격자 배경 */
+.auth-view,
+.chat-messages {
+  background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* 로그인 카드: 터미널 창 */
+.auth-card {
+  padding: 0 2rem 2rem;
+  border: 2px solid var(--pixel-line);
+  border-radius: var(--radius-md);
+  box-shadow: 6px 6px 0 var(--pixel-line);
+  overflow: hidden;
+}
+
+.auth-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 -2rem 1.5rem;
+  padding: 0.55rem 0.9rem;
+  background: var(--bg-sidebar);
+  border-bottom: 2px solid var(--pixel-line);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.titlebar-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.titlebar-dots i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--pixel-line);
+  background: var(--bg-surface);
+}
+
+.brand-mark {
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--pixel-line);
+  box-shadow: 3px 3px 0 var(--pixel-line);
+}
+
+.brand-subtitle::before {
+  content: "> ";
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* 타이핑 커서 */
+[data-typing]::after {
+  content: "▌";
+  margin-left: 2px;
+  color: var(--accent);
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-typing]::after {
+    animation: none;
+  }
+}
+
+/* 사이드바·헤더 */
+.brand-prompt {
+  color: var(--accent);
+}
+
+.chat-header {
+  border-bottom: 2px solid var(--pixel-line);
+}
+
+.chat-title::before {
+  content: "$ ";
+  color: var(--accent);
+}
+
+.btn-primary {
+  border: 2px solid var(--pixel-line);
+  box-shadow: 2px 2px 0 var(--pixel-line);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.btn-ghost,
+.icon-btn {
+  border: 2px solid var(--border-strong);
+}
+
+/* 말풍선 */
+.message-row.is-user .message-bubble,
+.message-row.is-ai .message-bubble {
+  border: 2px solid var(--pixel-line);
+  border-radius: var(--radius-md);
+  box-shadow: 3px 3px 0 var(--pixel-line);
+}
+
+.message-row.is-error .message-bubble {
+  border-color: var(--danger-text);
+  box-shadow: 3px 3px 0 var(--danger-text);
+}
+
+/* 입력창 */
+.chat-composer {
+  border: 2px solid var(--pixel-line);
+  box-shadow: 4px 4px 0 var(--pixel-line);
+}
+
+.chat-composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+
+.composer-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.composer-prompt {
+  color: var(--accent);
+  line-height: 1.6;
+  user-select: none;
+}
+
+.chat-composer textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.6;
+}
+
+/* 빈 화면 */
+.empty-state-icon {
+  color: var(--accent);
+}
+
+.prompt-chip {
+  border: 2px solid var(--pixel-line);
+  border-radius: var(--radius-sm);
+  box-shadow: 2px 2px 0 var(--pixel-line);
+}
+
+.prompt-chip:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--pixel-line);
 }

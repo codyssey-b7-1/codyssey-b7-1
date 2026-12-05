@@ -55,6 +55,7 @@ async function copyToClipboard(text) {
 
 // AI 답변은 일반 텍스트로 받는다. 단계 제목(①~④)과 목록만 줄 단위로 꾸미고,
 // 모든 글자는 textContent로 넣어 HTML로 해석되지 않게 한다.
+const STEP_NUMBERS = "①②③④⑤";
 const STEP_HEADING = /^[①②③④⑤]/;
 const MAX_HEADING_LENGTH = 30;
 const BULLET_PREFIX = /^[-*•]\s+/;
@@ -68,7 +69,8 @@ function renderAnswerText(bubble, text) {
       el.className = "message-gap";
     } else if (STEP_HEADING.test(line) && line.length <= MAX_HEADING_LENGTH) {
       el.className = "message-heading";
-      el.textContent = line;
+      // 픽셀 글꼴에서는 ①~④가 작게 뭉개져 [1]~[4]로 바꿔 보여 준다. 복사에는 원문이 쓰인다.
+      el.textContent = line.replace(STEP_HEADING, (mark) => `[${STEP_NUMBERS.indexOf(mark) + 1}]`);
     } else if (BULLET_PREFIX.test(line)) {
       el.className = "message-bullet";
       el.textContent = `• ${line.replace(BULLET_PREFIX, "")}`;
