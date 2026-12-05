@@ -12,7 +12,7 @@ def test_project_glossary_is_valid_and_contains_core_terms(monkeypatch, tmp_path
     monkeypatch.chdir(tmp_path)
     terms = load_terms()
     assert TERMS_PATH.is_absolute()
-    assert len(terms) >= 41  # the initial project dataset may grow
+    assert len(terms) >= 200  # glossary covers every Codyssey mission topic
     by_name = {term.term: term for term in terms}
     assert {"JWT", "Git", "PR(Pull Request)", "SQLite", "ORM"} <= by_name.keys()
     assert "서명" in by_name["JWT"].meaning
@@ -65,8 +65,10 @@ def test_system_prompt_includes_rules_and_relevant_glossary_entries():
     ("GitHub가 뭐야?", ("GitHub", "Git")),
     ("REST API와 라우팅 차이", ("REST API", "라우팅", "API")),
     ("SQL과 SQLite의 차이", ("SQL", "SQLite", "ORM", "데이터베이스(DB)")),
-    ("로그인 어떻게 해?", ()),
-    ("Docker란 무엇인가?", ()),
+    ("로그인 어떻게 해?", ("인증", "인가")),
+    ("Docker란 무엇인가?", ("Docker", "컨테이너", "배포")),
+    ("git fetch origin 명령어가 뭐야?", ("git fetch", "pull", "clone")),
+    ("Kubernetes란 무엇인가?", ()),
     ("안녕", ()),
 ])
 def test_direct_matches_and_related_terms(question, expected):
@@ -76,8 +78,8 @@ def test_direct_matches_and_related_terms(question, expected):
 def test_followup_and_new_topic_do_not_mix():
     history = [("JWT가 뭐야?", "JWT 설명"), ("그럼 예시는?", "예시 답변")]
     assert select_terms("그럼 이걸 어떻게 써?", history) == select_terms("JWT가 뭐야?")
-    assert select_terms("Docker가 뭐야?", history) == ()
-    assert select_terms("그럼 이건 어떻게 써?", [*history, ("Docker가 뭐야?", "Docker 답변")]) == ()
+    assert select_terms("Kubernetes가 뭐야?", history) == ()
+    assert select_terms("그럼 이건 어떻게 써?", [*history, ("Kubernetes가 뭐야?", "Kubernetes 답변")]) == ()
     assert select_terms("SQLite가 뭐야?", history) == select_terms("SQLite가 뭐야?")
 
 
@@ -88,7 +90,7 @@ def test_reference_budget_and_unregistered_fallback():
     assert 0 < len(selected) <= MAX_REFERENCE_TERMS
     assert len(_serialize(selected)) <= MAX_REFERENCE_CHARS
     assert len(get_system_prompt(query)) < len(_serialize(all_terms))
-    prompt = get_system_prompt("Docker가 뭐야?")
+    prompt = get_system_prompt("Kubernetes가 뭐야?")
     assert "[]" in prompt
     assert "일반 지식으로 설명" in prompt
     assert all(entry.meaning not in prompt for entry in all_terms)
