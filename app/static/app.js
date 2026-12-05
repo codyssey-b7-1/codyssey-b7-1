@@ -41,7 +41,9 @@ function showAuthView(message = "") {
 function showAppView({ email = "" } = {}) {
   authView.classList.add("hidden");
   appView.classList.remove("hidden");
-  currentUserEmail.textContent = email || getUserEmail() || "로그인 사용자";
+  const shownEmail = email || getUserEmail() || "로그인 사용자";
+  currentUserEmail.textContent = shownEmail;
+  currentUserEmail.title = shownEmail;
   loadSessions();
   document.querySelector("#question")?.focus();
 }

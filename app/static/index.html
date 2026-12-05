@@ -68,19 +68,6 @@
         <ul id="session-list" class="session-list"></ul>
         <p id="session-empty" class="session-empty hidden">아직 대화가 없습니다.</p>
       </nav>
-
-      <footer class="sidebar-footer">
-        <div class="user-info">
-          <span id="current-user-email" class="user-email">-</span>
-        </div>
-        <div class="sidebar-footer-actions">
-          <button type="button" class="icon-btn theme-toggle-btn" aria-label="테마 전환" title="라이트/다크 모드 전환">
-            <span class="theme-icon" aria-hidden="true">🌙</span>
-            <span class="theme-label">다크 모드</span>
-          </button>
-          <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">로그아웃</button>
-        </div>
-      </footer>
     </aside>
 
     <main class="chat-main">
@@ -88,6 +75,14 @@
         <div class="chat-header-left">
           <button type="button" id="sidebar-toggle-btn" class="icon-btn mobile-only" aria-label="대화 목록 열기">☰</button>
           <h2 id="current-session-title" class="chat-title">새 대화</h2>
+        </div>
+        <div class="chat-header-actions">
+          <button type="button" class="icon-btn theme-toggle-btn" aria-label="테마 전환" title="라이트/다크 모드 전환">
+            <span class="theme-icon" aria-hidden="true">🌙</span>
+            <span class="theme-label">다크 모드</span>
+          </button>
+          <span id="current-user-email" class="user-email">-</span>
+          <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">로그아웃</button>
         </div>
       </header>
 

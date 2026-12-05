@@ -402,30 +402,6 @@ html, body {
   color: var(--text-muted);
 }
 
-.sidebar-footer {
-  padding: 0.85rem 1rem;
-  border-top: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.user-email {
-  display: block;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sidebar-footer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
 /* 채팅 메인 영역 */
 .chat-main {
   flex: 1;
@@ -453,6 +429,23 @@ html, body {
   align-items: center;
   gap: 0.6rem;
   min-width: 0;
+}
+
+.chat-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.user-email {
+  max-width: 220px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chat-title {
@@ -755,6 +748,21 @@ html, body {
 
   .message-row {
     max-width: 92%;
+  }
+
+  .user-email,
+  .chat-header .theme-label {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .chat-header .theme-label {
+    display: none;
+  }
+
+  .user-email {
+    max-width: 140px;
   }
 }
 
