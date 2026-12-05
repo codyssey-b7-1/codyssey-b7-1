@@ -383,13 +383,17 @@ html, body {
   gap: 0.25rem;
 }
 
+.session-item {
+  position: relative;
+}
+
 .session-item-btn {
   width: 100%;
   text-align: left;
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  padding: 0.6rem 0.75rem;
+  padding: 0.6rem 2.2rem 0.6rem 0.75rem;
   border-radius: var(--radius-sm);
   font-size: 0.9rem;
   cursor: pointer;
@@ -518,7 +522,7 @@ html, body {
 
 .prompt-chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: wrap; /* 좁은 화면(모바일)에서만 줄바꿈 */
   justify-content: center;
   gap: 0.5rem;
 }
@@ -1046,5 +1050,44 @@ textarea:focus-visible {
 @media (max-width: 768px) {
   .user-chip {
     padding-right: 0.3rem;
+  }
+}
+
+
+/* ===== 대화 삭제 버튼: 마우스를 올리거나 선택한 대화에서만 보인다 ===== */
+.session-delete-btn {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  width: 1.5rem;
+  height: 1.5rem;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.session-item:hover .session-delete-btn,
+.session-item:focus-within .session-delete-btn,
+.session-item-btn.is-active + .session-delete-btn {
+  opacity: 1;
+}
+
+.session-delete-btn:hover {
+  background: var(--bg-hover);
+  color: #dc2626;
+}
+
+@media (hover: none) {
+  .session-delete-btn {
+    opacity: 1;
   }
 }

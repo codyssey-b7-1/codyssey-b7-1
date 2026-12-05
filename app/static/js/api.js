@@ -117,6 +117,10 @@ export const api = {
     return request("/chat/sessions", { method: "POST" });
   },
 
+  deleteSession(sessionId) {
+    return request(`/chat/sessions/${sessionId}`, { method: "DELETE" });
+  },
+
   listMessages(sessionId) {
     return request(`/chat/sessions/${sessionId}/messages`);
   },
