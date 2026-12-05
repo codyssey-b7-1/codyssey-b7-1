@@ -19,7 +19,7 @@ class SessionResponse(BaseModel):
 
 
 class MessageRequest(BaseModel):
-    question: str = Field(max_length=2000)
+    question: str = Field(max_length=500)
 
     @field_validator("question")
     @classmethod

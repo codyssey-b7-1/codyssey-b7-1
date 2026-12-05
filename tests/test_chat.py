@@ -102,6 +102,15 @@ def test_list_sessions_only_mine_newest_first(env):
     assert [s["id"] for s in client.get("/chat/sessions").json()] == [second, first]
 
 
+def test_question_length_limit_is_500(env):
+    client, _, _ = env
+    session_id = _new_session(client)
+    assert _ask(client, session_id, "가" * 500).status_code == 201
+    too_long = _ask(client, session_id, "가" * 501)
+    assert too_long.status_code == 422
+    assert too_long.json()["error"] == "INVALID_INPUT"
+
+
 def test_send_message_saves_question_and_answer(env):
     client, TestSession, state = env
     session_id = _new_session(client)
