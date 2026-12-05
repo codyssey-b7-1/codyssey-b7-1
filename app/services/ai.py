@@ -10,13 +10,14 @@ import httpx
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.logging import logger
+from app.services.terms import get_system_prompt
 
 
 def _build_messages(
     question: str, history: list[tuple[str, str]], context_turns: int
 ) -> list[dict[str, str]]:
     """History must contain completed Q/A pairs in oldest-to-newest order."""
-    messages: list[dict[str, str]] = []
+    messages: list[dict[str, str]] = [{"role": "system", "content": get_system_prompt()}]
     for previous_question, previous_answer in history[-context_turns:] if context_turns else []:
         messages.append({"role": "user", "content": previous_question})
         messages.append({"role": "assistant", "content": previous_answer})
@@ -48,8 +49,10 @@ def _make_client(timeout: float) -> httpx.AsyncClient:
     return httpx.AsyncClient(timeout=timeout, follow_redirects=False)
 
 
-async def generate_answer(question: str, history: list[tuple[str, str]]) -> str:
-    """Call the selected provider; keep the existing router interface unchanged."""
+async def generate_answer(
+    question: str, history: list[tuple[str, str]], *, user_id: int | None = None
+) -> str:
+    """Call the provider; user_id is optional for direct/internal calls and used only in logs."""
     request_id = uuid4().hex
     started = perf_counter()
 
@@ -59,8 +62,8 @@ async def generate_answer(question: str, history: list[tuple[str, str]]) -> str:
     def failure(reason: str, status: int | None = None) -> None:
         # Do not log headers, secrets, questions, answers or raw provider errors.
         logger.warning(
-            "ai_call_failure request_id=%s reason=%s upstream_status=%s latency_ms=%s",
-            request_id, reason, status, elapsed_ms(),
+            "ai_call_failure user_id=%s request_id=%s reason=%s upstream_status=%s latency_ms=%s",
+            user_id, request_id, reason, status, elapsed_ms(),
         )
 
     try:
@@ -70,11 +73,14 @@ async def generate_answer(question: str, history: list[tuple[str, str]]) -> str:
         failure("invalid_config")
         raise AppError(502, "AI_ERROR", "AI 서비스 설정을 확인해 주세요.") from None
 
-    payload = {
-        "model": settings.ai_model.strip(),
-        "messages": _build_messages(question, history, settings.ai_context_turns),
-    }
-    logger.info("ai_provider_call_start request_id=%s", request_id)
+    try:
+        messages = _build_messages(question, history, settings.ai_context_turns)
+    except (OSError, ValueError):
+        failure("glossary_unavailable")
+        raise AppError(502, "AI_ERROR", "용어 학습 서비스 설정을 확인해 주세요.") from None
+
+    payload = {"model": settings.ai_model.strip(), "messages": messages}
+    logger.info("ai_provider_call_start user_id=%s request_id=%s", user_id, request_id)
     try:
         # httpx limits individual I/O phases; asyncio also limits total wall time.
         async with asyncio.timeout(settings.ai_timeout_seconds):
@@ -101,5 +107,5 @@ async def generate_answer(question: str, history: list[tuple[str, str]]) -> str:
         failure("invalid_response")
         raise AppError(502, "AI_ERROR", "AI 응답 형식이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.") from None
 
-    logger.info("ai_provider_call_success request_id=%s latency_ms=%s", request_id, elapsed_ms())
+    logger.info("ai_provider_call_success user_id=%s request_id=%s latency_ms=%s", user_id, request_id, elapsed_ms())
     return answer.strip()

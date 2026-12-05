@@ -96,7 +96,7 @@ async def send_message(
     logger.info(
         "ai_call_start user_id=%s session_id=%s history_turns=%s", user.id, session_id, len(history)
     )
-    answer = await generate_answer(body.question, history=history)
+    answer = await generate_answer(body.question, history=history, user_id=user.id)
     logger.info("ai_call_success user_id=%s session_id=%s", user.id, session_id)
 
     # AI 답변을 받은 뒤에만 저장한다. 실패한 질문은 대화 기록에 남기지 않는다.

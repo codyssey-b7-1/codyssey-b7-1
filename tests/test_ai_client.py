@@ -15,6 +15,7 @@ from app.db.database import Base, get_db
 from app.db.models import ChatSession, User
 from app.main import app
 from app.services import ai
+from app.services.terms import get_system_prompt
 
 
 def configure(monkeypatch, handler, **overrides):
@@ -55,7 +56,10 @@ def test_provider_and_model_switch(monkeypatch, base, model):
         assert request.headers["authorization"] == "Bearer test-secret-not-a-real-key"
         payload = json.loads(request.content)
         assert payload["model"] == model
-        assert payload["messages"] == [{"role": "user", "content": "안녕"}]
+        assert payload["messages"] == [
+            {"role": "system", "content": get_system_prompt()},
+            {"role": "user", "content": "안녕"},
+        ]
         return success_response()
 
     configure(monkeypatch, handler, ai_base_url=base, ai_model=model)
@@ -68,9 +72,9 @@ def test_context_limit_and_order(monkeypatch, turns):
 
     def handler(request):
         messages = json.loads(request.content)["messages"]
-        expected = []
+        expected = [{"role": "system", "content": get_system_prompt()}]
         if turns:
-            expected = [
+            expected += [
                 {"role": "user", "content": "q1"},
                 {"role": "assistant", "content": "a1"},
                 {"role": "user", "content": "q2"},
@@ -92,9 +96,9 @@ def test_upstream_http_failure(monkeypatch, caplog, status):
 
     configure(monkeypatch, handler)
     with pytest.raises(AppError) as caught:
-        asyncio.run(ai.generate_answer("private question", []))
+        asyncio.run(ai.generate_answer("private question", [], user_id=42))
     assert (caught.value.status_code, caught.value.code) == (502, "AI_ERROR")
-    assert "ai_call_failure" in caplog.text
+    assert "ai_call_failure user_id=42" in caplog.text
     assert f"upstream_status={status}" in caplog.text
     assert "private upstream details" not in caplog.text
     assert "private question" not in caplog.text
@@ -190,7 +194,7 @@ def chat_session_id():
     (429, 502, "AI_ERROR"), (None, 504, "AI_TIMEOUT"),
 ])
 def test_route_error_contract(
-    monkeypatch, chat_session_id, upstream_status, expected_status, code
+    monkeypatch, chat_session_id, upstream_status, expected_status, code, caplog
 ):
     def handler(request):
         if upstream_status is None:
@@ -205,4 +209,23 @@ def test_route_error_contract(
         assert response.status_code == expected_status
         assert response.json()["error"] == code
         assert response.json()["message"]
+        assert "ai_call_failure user_id=1" in caplog.text
         assert client.get("/health").json() == {"status": "ok"}
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError("private path"), ValueError("private data")])
+def test_glossary_failure_stops_provider_call(monkeypatch, caplog, error):
+    configure(monkeypatch, lambda request: pytest.fail("invalid glossary must not call provider"))
+
+    def broken_prompt():
+        raise error
+
+    monkeypatch.setattr(ai, "get_system_prompt", broken_prompt)
+    with pytest.raises(AppError) as caught:
+        asyncio.run(ai.generate_answer("private question", [], user_id=42))
+    assert (caught.value.status_code, caught.value.code) == (502, "AI_ERROR")
+    assert "ai_call_failure user_id=42" in caplog.text
+    assert "reason=glossary_unavailable" in caplog.text
+    assert "private path" not in caplog.text
+    assert "private data" not in caplog.text
+    assert "private question" not in caplog.text
