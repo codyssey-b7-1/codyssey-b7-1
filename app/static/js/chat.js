@@ -8,8 +8,8 @@ import {
   showErrorBanner,
 } from "/static/js/ui.js";
 
-const MAX_QUESTION_LENGTH = 2000;
-const WARN_QUESTION_LENGTH = 1800;
+const MAX_QUESTION_LENGTH = 500;
+const WARN_QUESTION_LENGTH = 450;
 
 const chatForm = document.querySelector("#chat-form");
 const questionInput = document.querySelector("#question");

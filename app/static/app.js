@@ -9,6 +9,7 @@ import { hideErrorBanner, initErrorBanner } from "/static/js/ui.js";
 const authView = document.querySelector("#auth-view");
 const appView = document.querySelector("#app-view");
 const currentUserEmail = document.querySelector("#current-user-email");
+const currentUserAvatar = document.querySelector("#current-user-avatar");
 
 const sidebar = document.querySelector("#sidebar");
 const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
@@ -46,6 +47,7 @@ function showAppView({ email = "" } = {}) {
   const shownEmail = email || getUserEmail() || "로그인 사용자";
   currentUserEmail.textContent = shownEmail;
   currentUserEmail.title = shownEmail;
+  currentUserAvatar.textContent = Array.from(shownEmail)[0].toUpperCase();
   loadSessions();
   typeText(document.querySelector("#empty-title"));
   document.querySelector("#question")?.focus();

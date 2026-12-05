@@ -14,7 +14,7 @@
   --bg-sidebar: #f1f5f9;
   --bg-elevated: #f8fafc;
   --bg-hover: #e2e8f0;
-  --bg-active: #e0e7ff;
+  --bg-active: #dcfce7;
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -23,11 +23,12 @@
   --border-color: #e2e8f0;
   --border-strong: #cbd5e1;
 
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
+  /* 포인트 색: 터미널 느낌의 짙은 초록. 노랑으로 바꾸려면 accent 계열 변수만 바꾼다. */
+  --accent: #15803d;
+  --accent-hover: #166534;
   --accent-text: #ffffff;
 
-  --bubble-user-bg: #2563eb;
+  --bubble-user-bg: #166534;
   --bubble-user-text: #ffffff;
   --bubble-ai-bg: #ffffff;
   --bubble-ai-text: #0f172a;
@@ -57,7 +58,7 @@
   --bg-sidebar: #111827;
   --bg-elevated: #0f172a;
   --bg-hover: #334155;
-  --bg-active: #1e3a8a;
+  --bg-active: #14532d;
 
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
@@ -66,11 +67,11 @@
   --border-color: #334155;
   --border-strong: #475569;
 
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --accent-text: #ffffff;
+  --accent: #4ade80;
+  --accent-hover: #22c55e;
+  --accent-text: #052e16;
 
-  --bubble-user-bg: #2563eb;
+  --bubble-user-bg: #15803d;
   --bubble-user-text: #ffffff;
   --bubble-ai-bg: #1e293b;
   --bubble-ai-text: #f8fafc;
@@ -455,7 +456,8 @@ html, body {
 .user-email {
   max-width: 220px;
   font-size: 0.82rem;
-  color: var(--text-muted);
+  font-weight: 600;
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -691,7 +693,7 @@ html, body {
 
 .chat-composer:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .chat-composer textarea {
@@ -763,17 +765,12 @@ html, body {
     max-width: 92%;
   }
 
-  .user-email,
-  .chat-header .theme-label {
+  .user-email {
     display: none;
   }
 }
 
 @media (max-width: 1000px) {
-  .chat-header .theme-label {
-    display: none;
-  }
-
   .user-email {
     max-width: 140px;
   }
@@ -978,4 +975,76 @@ textarea:focus-visible {
 .prompt-chip:hover {
   transform: translate(1px, 1px);
   box-shadow: 1px 1px 0 var(--pixel-line);
+}
+
+
+/* ===== 헤더 계정 영역: 계정은 눈에 띄게, 테마·로그아웃은 가볍게 ===== */
+.pixel-icon {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.icon-sun {
+  display: none;
+}
+
+[data-theme="dark"] .icon-moon {
+  display: none;
+}
+
+[data-theme="dark"] .icon-sun {
+  display: block;
+}
+
+.chat-header .theme-toggle-btn {
+  padding: 0.35rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.chat-header .theme-toggle-btn:hover {
+  background: var(--bg-hover);
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem 0.7rem 0.25rem 0.3rem;
+  border: 2px solid var(--pixel-line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  box-shadow: 2px 2px 0 var(--pixel-line);
+}
+
+.user-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-family: var(--pixel-font);
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.chat-header #logout-btn {
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+
+.chat-header #logout-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+  .user-chip {
+    padding-right: 0.3rem;
+  }
 }
