@@ -132,6 +132,21 @@
     </main>
   </div>
 
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="confirm-titlebar" aria-hidden="true">
+      <span class="titlebar-dots"><i></i><i></i><i></i></span>
+      <span id="confirm-titlebar-text" class="titlebar-text">confirm</span>
+    </div>
+    <div class="confirm-body">
+      <h2 id="confirm-title" class="confirm-title"></h2>
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-ghost btn-sm">취소</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-danger btn-sm">삭제</button>
+      </div>
+    </div>
+  </dialog>
+
   <script type="module" src="/static/app.js"></script>
 </body>
 </html>

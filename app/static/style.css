@@ -1091,3 +1091,77 @@ textarea:focus-visible {
     opacity: 1;
   }
 }
+
+
+/* ===== 확인 창(삭제 등): 터미널 창 모양 ===== */
+.btn-danger {
+  background: #b91c1c;
+  color: #ffffff;
+  border: 2px solid var(--pixel-line);
+  box-shadow: 2px 2px 0 var(--pixel-line);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+[data-theme="dark"] .btn-danger {
+  background: #ef4444;
+  color: #1f0707;
+}
+
+.confirm-dialog {
+  width: min(92vw, 380px);
+  padding: 0;
+  border: 2px solid var(--pixel-line);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 6px 6px 0 var(--pixel-line);
+  overflow: hidden;
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.confirm-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--bg-sidebar);
+  border-bottom: 2px solid var(--pixel-line);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.confirm-body {
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+.confirm-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--pixel-font);
+  font-size: 1.05rem;
+}
+
+.confirm-title::before {
+  content: "$ ";
+  color: var(--accent);
+}
+
+.confirm-message {
+  margin: 0 0 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

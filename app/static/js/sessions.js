@@ -1,4 +1,5 @@
 import { api } from "/static/js/api.js";
+import { confirmDialog } from "/static/js/confirm.js";
 import { clearMessages, hideErrorBanner, renderMessages, showErrorBanner } from "/static/js/ui.js";
 
 const sessionListEl = document.querySelector("#session-list");
@@ -87,7 +88,12 @@ export async function selectSession(sessionId) {
 async function deleteSession(sessionId) {
   const target = sessions.find((s) => s.id === sessionId);
   const name = target?.title || `대화 #${sessionId}`;
-  if (!window.confirm(`"${name}" 대화를 삭제할까요?`)) return;
+  const confirmed = await confirmDialog({
+    title: "대화를 삭제할까요?",
+    message: `"${name}" 대화가 목록에서 사라져요.`,
+    confirmText: "삭제",
+  });
+  if (!confirmed) return;
 
   hideErrorBanner();
   try {
