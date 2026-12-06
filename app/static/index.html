@@ -10,17 +10,21 @@
   <!-- 인증 화면 (비로그인 상태) -->
   <section id="auth-view" class="auth-view" aria-label="로그인 및 회원가입">
     <div class="auth-top-bar">
-      <button type="button" class="icon-btn theme-toggle-btn" aria-label="테마 전환" title="라이트/다크 모드 전환">
-        <span class="theme-icon" aria-hidden="true">🌙</span>
-        <span class="theme-label">다크 모드</span>
+      <button type="button" class="icon-btn theme-toggle-btn" aria-label="다크 모드로 전환" title="다크 모드로 전환">
+        <svg class="pixel-icon icon-moon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 1h1v1h-1zM4 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1z"/></svg>
+            <svg class="pixel-icon icon-sun" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 5h1v1h-1zM0 6h1v1h-1zM2 2h1v1h-1zM2 9h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM3 6h1v1h-1zM3 7h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1zM4 8h1v1h-1zM5 0h1v1h-1zM5 3h1v1h-1zM5 4h1v1h-1zM5 5h1v1h-1zM5 6h1v1h-1zM5 7h1v1h-1zM5 8h1v1h-1zM5 11h1v1h-1zM6 0h1v1h-1zM6 3h1v1h-1zM6 4h1v1h-1zM6 5h1v1h-1zM6 6h1v1h-1zM6 7h1v1h-1zM6 8h1v1h-1zM6 11h1v1h-1zM7 3h1v1h-1zM7 4h1v1h-1zM7 5h1v1h-1zM7 6h1v1h-1zM7 7h1v1h-1zM7 8h1v1h-1zM8 4h1v1h-1zM8 5h1v1h-1zM8 6h1v1h-1zM8 7h1v1h-1zM9 2h1v1h-1zM9 9h1v1h-1zM11 5h1v1h-1zM11 6h1v1h-1z"/></svg>
       </button>
     </div>
 
     <div class="auth-card">
+      <div class="auth-titlebar" aria-hidden="true">
+        <span class="titlebar-dots"><i></i><i></i><i></i></span>
+        <span class="titlebar-text">mission-helper ~ login</span>
+      </div>
       <header class="auth-header">
         <div class="brand-mark" aria-hidden="true">AI</div>
         <h1 class="brand-title">코디세이 미션 용어 도우미</h1>
-        <p class="brand-subtitle">미션에 나오는 낯선 용어를 쉽게 풀어 드려요.</p>
+        <p id="brand-subtitle" class="brand-subtitle" data-typing>미션에 나오는 낯선 용어를 쉽게 풀어 드려요.</p>
       </header>
 
       <div class="auth-tabs" role="tablist" aria-label="인증 모드 선택">
@@ -53,7 +57,7 @@
     <aside id="sidebar" class="sidebar" aria-label="대화 목록">
       <div class="sidebar-header">
         <div class="sidebar-brand">
-          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-prompt" aria-hidden="true">&gt;_</span>
           <span>미션 용어 도우미</span>
         </div>
         <button type="button" id="sidebar-close-btn" class="icon-btn mobile-only" aria-label="사이드바 닫기">✕</button>
@@ -68,19 +72,6 @@
         <ul id="session-list" class="session-list"></ul>
         <p id="session-empty" class="session-empty hidden">아직 대화가 없습니다.</p>
       </nav>
-
-      <footer class="sidebar-footer">
-        <div class="user-info">
-          <span id="current-user-email" class="user-email">-</span>
-        </div>
-        <div class="sidebar-footer-actions">
-          <button type="button" class="icon-btn theme-toggle-btn" aria-label="테마 전환" title="라이트/다크 모드 전환">
-            <span class="theme-icon" aria-hidden="true">🌙</span>
-            <span class="theme-label">다크 모드</span>
-          </button>
-          <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">로그아웃</button>
-        </div>
-      </footer>
     </aside>
 
     <main class="chat-main">
@@ -88,6 +79,17 @@
         <div class="chat-header-left">
           <button type="button" id="sidebar-toggle-btn" class="icon-btn mobile-only" aria-label="대화 목록 열기">☰</button>
           <h2 id="current-session-title" class="chat-title">새 대화</h2>
+        </div>
+        <div class="chat-header-actions">
+          <button type="button" class="icon-btn theme-toggle-btn" aria-label="다크 모드로 전환" title="다크 모드로 전환">
+            <svg class="pixel-icon icon-moon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 1h1v1h-1zM4 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1z"/></svg>
+            <svg class="pixel-icon icon-sun" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 5h1v1h-1zM0 6h1v1h-1zM2 2h1v1h-1zM2 9h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM3 6h1v1h-1zM3 7h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1zM4 8h1v1h-1zM5 0h1v1h-1zM5 3h1v1h-1zM5 4h1v1h-1zM5 5h1v1h-1zM5 6h1v1h-1zM5 7h1v1h-1zM5 8h1v1h-1zM5 11h1v1h-1zM6 0h1v1h-1zM6 3h1v1h-1zM6 4h1v1h-1zM6 5h1v1h-1zM6 6h1v1h-1zM6 7h1v1h-1zM6 8h1v1h-1zM6 11h1v1h-1zM7 3h1v1h-1zM7 4h1v1h-1zM7 5h1v1h-1zM7 6h1v1h-1zM7 7h1v1h-1zM7 8h1v1h-1zM8 4h1v1h-1zM8 5h1v1h-1zM8 6h1v1h-1zM8 7h1v1h-1zM9 2h1v1h-1zM9 9h1v1h-1zM11 5h1v1h-1zM11 6h1v1h-1z"/></svg>
+          </button>
+          <div class="user-chip">
+            <span id="current-user-avatar" class="user-avatar" aria-hidden="true">?</span>
+            <span id="current-user-email" class="user-email">-</span>
+          </div>
+          <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">로그아웃</button>
         </div>
       </header>
 
@@ -98,15 +100,10 @@
 
       <section id="chat-messages" class="chat-messages" aria-live="polite">
         <div id="empty-state" class="empty-state">
-          <div class="empty-state-icon" aria-hidden="true">💬</div>
-          <h3>어떤 용어가 헷갈리시나요?</h3>
+          <div class="empty-state-icon" aria-hidden="true">&gt;_</div>
+          <h3 id="empty-title" data-typing>어떤 용어가 헷갈리시나요?</h3>
           <p>미션에 나오는 낯선 용어를 물어보면 한 줄 뜻과 일상 비유로 쉽게 풀어 드려요.</p>
-          <div class="prompt-chips">
-            <button type="button" class="prompt-chip" data-prompt="JWT가 뭐야?">JWT가 뭐야?</button>
-            <button type="button" class="prompt-chip" data-prompt="PR(Pull Request)이 뭐야?">PR(Pull Request)이 뭐야?</button>
-            <button type="button" class="prompt-chip" data-prompt="REST API와 라우팅 차이가 뭐야?">REST API와 라우팅 차이</button>
-            <button type="button" class="prompt-chip" data-prompt="SQLite랑 ORM은 왜 써?">SQLite랑 ORM은 왜 써?</button>
-          </div>
+          <div class="prompt-chips"></div>
         </div>
 
         <div id="message-list" class="message-list"></div>
@@ -114,23 +111,41 @@
 
       <footer class="chat-composer-wrap">
         <form id="chat-form" class="chat-composer" method="post" novalidate>
-          <textarea
-            id="question"
-            name="question"
-            rows="1"
-            maxlength="2000"
-            placeholder="궁금한 미션 용어를 입력하세요... (Enter 전송, Shift+Enter 줄바꿈)"
-            aria-label="질문 입력"
-            required
-          ></textarea>
+          <div class="composer-row">
+            <span class="composer-prompt" aria-hidden="true">&gt;</span>
+            <textarea
+              id="question"
+              name="question"
+              rows="1"
+              maxlength="500"
+              placeholder="궁금한 미션 용어를 입력하세요... (Enter 전송, Shift+Enter 줄바꿈)"
+              aria-label="질문 입력"
+              required
+            ></textarea>
+          </div>
           <div class="composer-footer">
-            <span id="char-count" class="char-count">0 / 2000</span>
+            <span id="char-count" class="char-count">0 / 500</span>
             <button type="submit" id="send-btn" class="btn btn-primary btn-sm">보내기</button>
           </div>
         </form>
       </footer>
     </main>
   </div>
+
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="confirm-titlebar" aria-hidden="true">
+      <span class="titlebar-dots"><i></i><i></i><i></i></span>
+      <span id="confirm-titlebar-text" class="titlebar-text">confirm</span>
+    </div>
+    <div class="confirm-body">
+      <h2 id="confirm-title" class="confirm-title"></h2>
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-ghost btn-sm">취소</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-danger btn-sm">삭제</button>
+      </div>
+    </div>
+  </dialog>
 
   <script type="module" src="/static/app.js"></script>
 </body>

@@ -37,7 +37,7 @@ def test_tables_and_columns(db: Session):
     }
     assert columns == {
         "users": {"id", "email", "password_hash", "created_at"},
-        "chat_sessions": {"id", "user_id", "title", "created_at"},
+        "chat_sessions": {"id", "user_id", "title", "created_at", "deleted_at"},
         "messages": {"id", "session_id", "question", "answer", "created_at"},
     }
 
@@ -85,3 +85,18 @@ def test_deleting_user_removes_sessions_and_messages(db: Session):
 
     assert db.query(ChatSession).count() == 0
     assert db.query(Message).count() == 0
+
+
+def test_old_database_gets_deleted_at_column():
+    from sqlalchemy import text
+
+    from app.db.database import ensure_session_deleted_at
+
+    engine = create_engine("sqlite://", poolclass=StaticPool)
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE chat_sessions (id INTEGER PRIMARY KEY, user_id INTEGER)"))
+    ensure_session_deleted_at(engine)
+    ensure_session_deleted_at(engine)  # 두 번 실행해도 안전해야 한다
+    columns = {column["name"] for column in inspect(engine).get_columns("chat_sessions")}
+    assert "deleted_at" in columns
+    engine.dispose()

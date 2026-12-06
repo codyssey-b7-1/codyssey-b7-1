@@ -49,6 +49,13 @@ def test_system_prompt_asks_for_short_plain_text_answers():
     assert "마크다운은 쓰지 마세요" in prompt
 
 
+def test_system_prompt_guards_off_topic_and_sets_polite_tone():
+    prompt = get_system_prompt("김치찌개 레시피 알려줘")
+    assert "해당 질문에는 답변드리기 어렵습니다" in prompt
+    assert "이전 대화 주제와 억지로 연결하지 마세요" in prompt
+    assert "존댓말" in prompt
+
+
 def test_system_prompt_includes_rules_and_relevant_glossary_entries():
     prompt = get_system_prompt("JWT가 뭐야?")
     assert "코디세이 AI/SW 미션 용어 학습 도우미" in prompt

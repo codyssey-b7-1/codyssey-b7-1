@@ -12,12 +12,11 @@ function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem(THEME_KEY, theme);
 
-  const isDark = theme === "dark";
+  // 아이콘(달/해)은 CSS가 data-theme에 맞춰 바꾼다. 여기서는 버튼 설명만 갱신한다.
+  const label = theme === "dark" ? "라이트 모드로 전환" : "다크 모드로 전환";
   document.querySelectorAll(".theme-toggle-btn").forEach((btn) => {
-    const icon = btn.querySelector(".theme-icon");
-    const label = btn.querySelector(".theme-label");
-    if (icon) icon.textContent = isDark ? "☀️" : "🌙";
-    if (label) label.textContent = isDark ? "라이트 모드" : "다크 모드";
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("title", label);
   });
 }
 

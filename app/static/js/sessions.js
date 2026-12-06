@@ -1,4 +1,5 @@
 import { api } from "/static/js/api.js";
+import { confirmDialog } from "/static/js/confirm.js";
 import { clearMessages, hideErrorBanner, renderMessages, showErrorBanner } from "/static/js/ui.js";
 
 const sessionListEl = document.querySelector("#session-list");
@@ -32,6 +33,7 @@ function renderSessionList() {
 
   for (const session of sessions) {
     const li = document.createElement("li");
+    li.className = "session-item";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `session-item-btn${session.id === activeSessionId ? " is-active" : ""}`;
@@ -43,7 +45,17 @@ function renderSessionList() {
       selectSession(session.id);
     });
 
-    li.appendChild(btn);
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "session-delete-btn";
+    deleteBtn.textContent = "×";
+    deleteBtn.setAttribute("aria-label", `${btn.title} 대화 삭제`);
+    deleteBtn.title = "대화 삭제";
+    deleteBtn.addEventListener("click", () => {
+      deleteSession(session.id);
+    });
+
+    li.append(btn, deleteBtn);
     fragment.appendChild(li);
   }
 
@@ -70,6 +82,43 @@ export async function selectSession(sessionId) {
     clearMessages();
     const suffix = error.code ? ` (${error.code})` : "";
     showErrorBanner(`대화 기록을 불러오지 못했습니다: ${error.message}${suffix}`);
+  }
+}
+
+async function deleteSession(sessionId) {
+  const target = sessions.find((s) => s.id === sessionId);
+  const name = target?.title || `대화 #${sessionId}`;
+  const confirmed = await confirmDialog({
+    title: "대화를 삭제할까요?",
+    message: `"${name}" 대화가 목록에서 사라져요.`,
+    confirmText: "삭제",
+  });
+  if (!confirmed) return;
+
+  hideErrorBanner();
+  try {
+    await api.deleteSession(sessionId);
+  } catch (error) {
+    // 이미 지워진 대화(404)는 화면에서도 치워 준다. 그 밖의 오류는 안내만 한다.
+    if (error.status === 401 && isAuthViewVisible()) return;
+    if (error.status !== 404) {
+      const suffix = error.code ? ` (${error.code})` : "";
+      showErrorBanner(`대화를 삭제하지 못했습니다: ${error.message}${suffix}`);
+      return;
+    }
+  }
+
+  sessions = sessions.filter((s) => s.id !== sessionId);
+  if (activeSessionId !== sessionId) {
+    renderSessionList();
+    return;
+  }
+  if (sessions.length > 0) {
+    await selectSession(sessions[0].id);
+  } else {
+    activeSessionId = null;
+    renderSessionList();
+    clearMessages();
   }
 }
 

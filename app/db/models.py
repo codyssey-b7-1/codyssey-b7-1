@@ -38,6 +38,8 @@ class ChatSession(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(100), default=DEFAULT_SESSION_TITLE)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    # 사용자가 화면에서 지운 대화. 행과 메시지는 로그로 남기고 목록·조회에서만 숨긴다.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
     user: Mapped[User] = relationship(back_populates="sessions")
     messages: Mapped[list["Message"]] = relationship(

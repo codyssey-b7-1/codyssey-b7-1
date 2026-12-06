@@ -1,6 +1,6 @@
 from collections.abc import Iterator
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import get_settings
@@ -34,3 +34,14 @@ class Base(DeclarativeBase):
 def get_db() -> Iterator[Session]:
     with SessionLocal() as session:
         yield session
+
+
+def ensure_session_deleted_at(target_engine: Engine) -> None:
+    """예전에 만든 DB 파일에는 chat_sessions.deleted_at이 없어서 한 번만 추가한다."""
+    inspector = inspect(target_engine)
+    if "chat_sessions" not in inspector.get_table_names():
+        return
+    if any(column["name"] == "deleted_at" for column in inspector.get_columns("chat_sessions")):
+        return
+    with target_engine.begin() as connection:
+        connection.execute(text("ALTER TABLE chat_sessions ADD COLUMN deleted_at DATETIME"))

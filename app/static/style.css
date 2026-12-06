@@ -1,3 +1,12 @@
+/* 제목·버튼용 한글 픽셀 글꼴 갈무리(SIL OFL 1.1, 라이선스: /static/fonts/OFL.txt). 본문은 읽기 편한 기본 글꼴을 그대로 쓴다. */
+@font-face {
+  font-family: "Galmuri";
+  src: url("/static/fonts/Galmuri11-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* 디자인 토큰: 라이트(기본) / 다크 모드 */
 :root {
   --bg-page: #f8fafc;
@@ -5,7 +14,7 @@
   --bg-sidebar: #f1f5f9;
   --bg-elevated: #f8fafc;
   --bg-hover: #e2e8f0;
-  --bg-active: #e0e7ff;
+  --bg-active: #dcfce7;
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -14,11 +23,12 @@
   --border-color: #e2e8f0;
   --border-strong: #cbd5e1;
 
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
+  /* 포인트 색: 터미널 느낌의 짙은 초록. 노랑으로 바꾸려면 accent 계열 변수만 바꾼다. */
+  --accent: #15803d;
+  --accent-hover: #166534;
   --accent-text: #ffffff;
 
-  --bubble-user-bg: #2563eb;
+  --bubble-user-bg: #166534;
   --bubble-user-text: #ffffff;
   --bubble-ai-bg: #ffffff;
   --bubble-ai-text: #0f172a;
@@ -34,9 +44,11 @@
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
   --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --pixel-font: "Galmuri", system-ui, sans-serif;
+  --pixel-line: #1e293b;
   --sidebar-width: 272px;
 }
 
@@ -46,7 +58,7 @@
   --bg-sidebar: #111827;
   --bg-elevated: #0f172a;
   --bg-hover: #334155;
-  --bg-active: #1e3a8a;
+  --bg-active: #14532d;
 
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
@@ -55,11 +67,11 @@
   --border-color: #334155;
   --border-strong: #475569;
 
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --accent-text: #ffffff;
+  --accent: #4ade80;
+  --accent-hover: #22c55e;
+  --accent-text: #052e16;
 
-  --bubble-user-bg: #2563eb;
+  --bubble-user-bg: #15803d;
   --bubble-user-text: #ffffff;
   --bubble-ai-bg: #1e293b;
   --bubble-ai-text: #f8fafc;
@@ -71,6 +83,8 @@
   --success-bg: #052e16;
   --success-text: #86efac;
   --success-border: #14532d;
+
+  --pixel-line: #64748b;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.35);
@@ -369,13 +383,17 @@ html, body {
   gap: 0.25rem;
 }
 
+.session-item {
+  position: relative;
+}
+
 .session-item-btn {
   width: 100%;
   text-align: left;
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  padding: 0.6rem 0.75rem;
+  padding: 0.6rem 2.2rem 0.6rem 0.75rem;
   border-radius: var(--radius-sm);
   font-size: 0.9rem;
   cursor: pointer;
@@ -400,30 +418,6 @@ html, body {
   margin: 1rem 0.5rem;
   font-size: 0.85rem;
   color: var(--text-muted);
-}
-
-.sidebar-footer {
-  padding: 0.85rem 1rem;
-  border-top: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.user-email {
-  display: block;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sidebar-footer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
 }
 
 /* 채팅 메인 영역 */
@@ -453,6 +447,24 @@ html, body {
   align-items: center;
   gap: 0.6rem;
   min-width: 0;
+}
+
+.chat-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.user-email {
+  max-width: 220px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chat-title {
@@ -510,7 +522,7 @@ html, body {
 
 .prompt-chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: wrap; /* 좁은 화면(모바일)에서만 줄바꿈 */
   justify-content: center;
   gap: 0.5rem;
 }
@@ -685,7 +697,7 @@ html, body {
 
 .chat-composer:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .chat-composer textarea {
@@ -756,6 +768,16 @@ html, body {
   .message-row {
     max-width: 92%;
   }
+
+  .user-email {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .user-email {
+    max-width: 140px;
+  }
 }
 
 /* 키보드 포커스 링 및 스크롤바 가독성 */
@@ -779,4 +801,367 @@ textarea:focus-visible {
 .sidebar-nav::-webkit-scrollbar-track,
 .chat-messages::-webkit-scrollbar-track {
   background: transparent;
+}
+
+
+/* ===== 터미널(픽셀) 분위기 ===== */
+.brand-title,
+.sidebar-brand,
+.chat-title,
+.auth-tab,
+.empty-state h3,
+.empty-state-icon,
+.sidebar-section-label,
+.btn-primary,
+.brand-mark,
+.titlebar-text,
+.brand-prompt,
+.composer-prompt,
+.message-bubble .message-heading {
+  font-family: var(--pixel-font);
+  font-weight: 700;
+  font-synthesis: none;
+}
+
+/* 점 격자 배경 */
+.auth-view,
+.chat-messages {
+  background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* 로그인 카드: 터미널 창 */
+.auth-card {
+  padding: 0 2rem 2rem;
+  border: 2px solid var(--pixel-line);
+  border-radius: var(--radius-md);
+  box-shadow: 6px 6px 0 var(--pixel-line);
+  overflow: hidden;
+}
+
+.auth-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 -2rem 1.5rem;
+  padding: 0.55rem 0.9rem;
+  background: var(--bg-sidebar);
+  border-bottom: 2px solid var(--pixel-line);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.titlebar-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.titlebar-dots i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--pixel-line);
+  background: var(--bg-surface);
+}
+
+.brand-mark {
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--pixel-line);
+  box-shadow: 3px 3px 0 var(--pixel-line);
+}
+
+.brand-subtitle::before {
+  content: "> ";
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* 타이핑 커서 */
+[data-typing]::after {
+  content: "▌";
+  margin-left: 2px;
+  color: var(--accent);
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-typing]::after {
+    animation: none;
+  }
+}
+
+/* 사이드바·헤더 */
+.brand-prompt {
+  color: var(--accent);
+}
+
+.chat-header {
+  border-bottom: 2px solid var(--pixel-line);
+}
+
+.chat-title::before {
+  content: "$ ";
+  color: var(--accent);
+}
+
+.btn-primary {
+  border: 2px solid var(--pixel-line);
+  box-shadow: 2px 2px 0 var(--pixel-line);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.btn-ghost,
+.icon-btn {
+  border: 2px solid var(--border-strong);
+}
+
+/* 말풍선 */
+.message-row.is-user .message-bubble,
+.message-row.is-ai .message-bubble {
+  border: 2px solid var(--pixel-line);
+  border-radius: var(--radius-md);
+  box-shadow: 3px 3px 0 var(--pixel-line);
+}
+
+.message-row.is-error .message-bubble {
+  border-color: var(--danger-text);
+  box-shadow: 3px 3px 0 var(--danger-text);
+}
+
+/* 입력창 */
+.chat-composer {
+  border: 2px solid var(--pixel-line);
+  box-shadow: 4px 4px 0 var(--pixel-line);
+}
+
+.chat-composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+
+.composer-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.composer-prompt {
+  color: var(--accent);
+  line-height: 1.6;
+  user-select: none;
+}
+
+.chat-composer textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.6;
+}
+
+/* 빈 화면 */
+.empty-state-icon {
+  color: var(--accent);
+}
+
+.prompt-chip {
+  border: 2px solid var(--pixel-line);
+  border-radius: var(--radius-sm);
+  box-shadow: 2px 2px 0 var(--pixel-line);
+}
+
+.prompt-chip:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--pixel-line);
+}
+
+
+/* ===== 헤더 계정 영역: 계정은 눈에 띄게, 테마·로그아웃은 가볍게 ===== */
+.pixel-icon {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.icon-sun {
+  display: none;
+}
+
+[data-theme="dark"] .icon-moon {
+  display: none;
+}
+
+[data-theme="dark"] .icon-sun {
+  display: block;
+}
+
+.chat-header .theme-toggle-btn {
+  padding: 0.35rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.chat-header .theme-toggle-btn:hover {
+  background: var(--bg-hover);
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem 0.7rem 0.25rem 0.3rem;
+  border: 2px solid var(--pixel-line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  box-shadow: 2px 2px 0 var(--pixel-line);
+}
+
+.user-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-family: var(--pixel-font);
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.chat-header #logout-btn {
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+
+.chat-header #logout-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+  .user-chip {
+    padding-right: 0.3rem;
+  }
+}
+
+
+/* ===== 대화 삭제 버튼: 마우스를 올리거나 선택한 대화에서만 보인다 ===== */
+.session-delete-btn {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  width: 1.5rem;
+  height: 1.5rem;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.session-item:hover .session-delete-btn,
+.session-item:focus-within .session-delete-btn,
+.session-item-btn.is-active + .session-delete-btn {
+  opacity: 1;
+}
+
+.session-delete-btn:hover {
+  background: var(--bg-hover);
+  color: #dc2626;
+}
+
+@media (hover: none) {
+  .session-delete-btn {
+    opacity: 1;
+  }
+}
+
+
+/* ===== 확인 창(삭제 등): 터미널 창 모양 ===== */
+.btn-danger {
+  background: #b91c1c;
+  color: #ffffff;
+  border: 2px solid var(--pixel-line);
+  box-shadow: 2px 2px 0 var(--pixel-line);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+[data-theme="dark"] .btn-danger {
+  background: #ef4444;
+  color: #1f0707;
+}
+
+.confirm-dialog {
+  width: min(92vw, 380px);
+  padding: 0;
+  border: 2px solid var(--pixel-line);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 6px 6px 0 var(--pixel-line);
+  overflow: hidden;
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.confirm-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--bg-sidebar);
+  border-bottom: 2px solid var(--pixel-line);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.confirm-body {
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+.confirm-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--pixel-font);
+  font-size: 1.05rem;
+}
+
+.confirm-title::before {
+  content: "$ ";
+  color: var(--accent);
+}
+
+.confirm-message {
+  margin: 0 0 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }

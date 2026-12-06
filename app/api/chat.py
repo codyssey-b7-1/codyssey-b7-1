@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import logger
 from app.db.database import get_db
-from app.db.models import DEFAULT_SESSION_TITLE, ChatSession, Message, User
+from app.db.models import DEFAULT_SESSION_TITLE, ChatSession, Message, User, utc_now
 from app.schemas.chat import MessageRequest, MessageResponse, SessionResponse
 from app.services.ai import generate_answer
 
@@ -24,7 +24,11 @@ def title_from_question(question: str) -> str:
 def get_own_session(db: Session, session_id: int, user: CurrentUser) -> ChatSession:
     """본인 세션만 돌려준다. 없는 세션과 남의 세션은 구분하지 않고 404로 응답한다."""
     chat_session = db.scalar(
-        select(ChatSession).where(ChatSession.id == session_id, ChatSession.user_id == user.id)
+        select(ChatSession).where(
+            ChatSession.id == session_id,
+            ChatSession.user_id == user.id,
+            ChatSession.deleted_at.is_(None),
+        )
     )
     if chat_session is None:
         logger.warning("session_not_found user_id=%s session_id=%s", user.id, session_id)
@@ -77,9 +81,23 @@ def list_sessions(user: CurrentUser = Depends(get_current_user), db: Session = D
     """최근에 만든 대화가 위로 오도록 정렬한다."""
     return db.scalars(
         select(ChatSession)
-        .where(ChatSession.user_id == user.id)
+        .where(ChatSession.user_id == user.id, ChatSession.deleted_at.is_(None))
         .order_by(ChatSession.created_at.desc(), ChatSession.id.desc())
     ).all()
+
+
+@router.delete("/{session_id}", status_code=204)
+def delete_session(
+    session_id: int,
+    user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """대화를 목록에서 지운다. 질문·답변 기록은 로그로 DB에 남기고 화면과 API에서만 숨긴다."""
+    chat_session = get_own_session(db, session_id, user)
+    chat_session.deleted_at = utc_now()
+    commit_or_fail(db, "session_delete", user, session_id=session_id)
+    logger.info("session_delete_success user_id=%s session_id=%s", user.id, session_id)
+    return Response(status_code=204)
 
 
 @router.post("/{session_id}/messages", response_model=MessageResponse, status_code=201)

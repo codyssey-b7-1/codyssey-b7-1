@@ -8,14 +8,14 @@ import {
   showErrorBanner,
 } from "/static/js/ui.js";
 
-const MAX_QUESTION_LENGTH = 2000;
-const WARN_QUESTION_LENGTH = 1800;
+const MAX_QUESTION_LENGTH = 500;
+const WARN_QUESTION_LENGTH = 450;
 
 const chatForm = document.querySelector("#chat-form");
 const questionInput = document.querySelector("#question");
 const sendBtn = document.querySelector("#send-btn");
 const charCountEl = document.querySelector("#char-count");
-const promptChips = document.querySelectorAll(".prompt-chip");
+const promptChipsContainer = document.querySelector(".prompt-chips");
 
 let isSending = false;
 
@@ -153,14 +153,14 @@ export function initChat() {
     }
   });
 
-  promptChips.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      const prompt = chip.dataset.prompt || "";
-      questionInput.value = prompt;
-      resizeTextarea();
-      updateCharCount();
-      questionInput.focus();
-    });
+  // 추천 질문 버튼은 새 대화마다 다시 만들어지므로 부모에서 클릭을 받는다.
+  promptChipsContainer?.addEventListener("click", (event) => {
+    const chip = event.target.closest(".prompt-chip");
+    if (!chip) return;
+    questionInput.value = chip.dataset.prompt || "";
+    resizeTextarea();
+    updateCharCount();
+    questionInput.focus();
   });
 
   chatForm.addEventListener("submit", handleSubmit);

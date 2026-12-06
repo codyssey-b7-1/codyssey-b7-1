@@ -3,11 +3,13 @@ import { clearAuthAlert, initAuth, showAuthAlert } from "/static/js/auth.js";
 import { initChat } from "/static/js/chat.js";
 import { initSessions, loadSessions, resetSessions } from "/static/js/sessions.js";
 import { initTheme } from "/static/js/theme.js";
+import { typeText } from "/static/js/typing.js";
 import { hideErrorBanner, initErrorBanner } from "/static/js/ui.js";
 
 const authView = document.querySelector("#auth-view");
 const appView = document.querySelector("#app-view");
 const currentUserEmail = document.querySelector("#current-user-email");
+const currentUserAvatar = document.querySelector("#current-user-avatar");
 
 const sidebar = document.querySelector("#sidebar");
 const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
@@ -35,14 +37,19 @@ function showAuthView(message = "") {
   } else {
     clearAuthAlert();
   }
+  typeText(document.querySelector("#brand-subtitle"));
   document.querySelector("#auth-email")?.focus();
 }
 
 function showAppView({ email = "" } = {}) {
   authView.classList.add("hidden");
   appView.classList.remove("hidden");
-  currentUserEmail.textContent = email || getUserEmail() || "로그인 사용자";
+  const shownEmail = email || getUserEmail() || "로그인 사용자";
+  currentUserEmail.textContent = shownEmail;
+  currentUserEmail.title = shownEmail;
+  currentUserAvatar.textContent = Array.from(shownEmail)[0].toUpperCase();
   loadSessions();
+  typeText(document.querySelector("#empty-title"));
   document.querySelector("#question")?.focus();
 }
 
