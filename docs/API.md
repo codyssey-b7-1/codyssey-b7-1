@@ -1,4 +1,4 @@
-# API 명세 (초안)
+# API 명세
 
 오류 응답 형식: `{"error": "코드", "message": "안내문"}`
 인증이 필요한 API는 `Authorization: Bearer <access_token>` 헤더를 사용합니다.
