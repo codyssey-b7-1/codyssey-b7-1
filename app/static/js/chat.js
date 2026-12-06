@@ -17,7 +17,9 @@ const sendBtn = document.querySelector("#send-btn");
 const charCountEl = document.querySelector("#char-count");
 const promptChipsContainer = document.querySelector(".prompt-chips");
 
-let isSending = false;
+// 대화마다 따로 응답을 기다린다. 한 대화가 로딩 중이어도 다른 대화에서는 바로 질문할 수 있다.
+const pendingQuestions = new Map();
+let isPreparing = false;
 
 function resizeTextarea() {
   questionInput.style.height = "auto";
@@ -30,11 +32,25 @@ function updateCharCount() {
   charCountEl.classList.toggle("is-warning", len >= WARN_QUESTION_LENGTH);
 }
 
-function setSendingState(sending) {
-  isSending = sending;
-  sendBtn.disabled = sending;
-  questionInput.disabled = sending;
-  sendBtn.textContent = sending ? "전송 중..." : "보내기";
+function isActiveSessionBusy() {
+  const activeId = getActiveSessionId();
+  return isPreparing || (activeId !== null && pendingQuestions.has(activeId));
+}
+
+// 지금 보고 있는 대화가 응답을 기다리는 중일 때만 입력과 전송 버튼을 잠근다.
+export function syncSendingState() {
+  const busy = isActiveSessionBusy();
+  sendBtn.disabled = busy;
+  questionInput.disabled = busy;
+  sendBtn.textContent = busy ? "전송 중..." : "보내기";
+}
+
+// 응답을 기다리는 대화로 돌아오면 서버에는 아직 기록이 없으므로 질문과 로딩 표시를 다시 그린다.
+export function restorePendingMessage(sessionId) {
+  const question = pendingQuestions.get(sessionId);
+  if (question === undefined || getActiveSessionId() !== sessionId) return;
+  appendMessageBubble({ role: "user", text: question, createdAt: new Date().toISOString() });
+  appendLoadingBubble();
 }
 
 function validateQuestion(raw) {
@@ -67,7 +83,7 @@ function isAuthViewVisible() {
 
 async function handleSubmit(event) {
   event.preventDefault();
-  if (isSending) return;
+  if (isActiveSessionBusy()) return;
 
   hideErrorBanner();
   const rawQuestion = questionInput.value;
@@ -79,13 +95,17 @@ async function handleSubmit(event) {
   }
 
   const question = rawQuestion.trim();
-  setSendingState(true);
+  isPreparing = true;
+  syncSendingState();
 
   const sessionId = await ensureActiveSession();
+  isPreparing = false;
   if (sessionId === null) {
-    setSendingState(false);
+    syncSendingState();
     return;
   }
+  pendingQuestions.set(sessionId, question);
+  syncSendingState();
 
   questionInput.value = "";
   resizeTextarea();
@@ -131,8 +151,9 @@ async function handleSubmit(event) {
       showErrorBanner(errorText);
     }
   } finally {
-    setSendingState(false);
-    if (!isAuthViewVisible()) {
+    pendingQuestions.delete(sessionId);
+    syncSendingState();
+    if (!isAuthViewVisible() && getActiveSessionId() === sessionId) {
       questionInput.focus();
     }
   }
