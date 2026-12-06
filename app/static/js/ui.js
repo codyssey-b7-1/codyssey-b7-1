@@ -98,10 +98,21 @@ function splitStepHeading(line) {
   return null;
 }
 
-function appendLine(bubble, className, text) {
+// "왜 같이 쓰는지: ..."처럼 모델이 제목 규칙과 다른 이름을 붙여도 앞부분을 강조해 구조가 보이게 한다.
+const LABEL_LINE = /^([^:：\s][^:：]{0,14}?)[:：]\s+(\S.*)$/;
+
+function appendLine(bubble, className, text, { prefix = "", labeled = false } = {}) {
   const el = document.createElement("div");
   if (className) el.className = className;
-  el.textContent = text;
+  const matched = labeled ? LABEL_LINE.exec(text) : null;
+  if (matched) {
+    const label = document.createElement("span");
+    label.className = "message-label";
+    label.textContent = `${matched[1]}:`;
+    el.append(prefix, label, ` ${matched[2]}`);
+  } else {
+    el.textContent = `${prefix}${text}`;
+  }
   bubble.appendChild(el);
 }
 
@@ -117,9 +128,9 @@ function renderAnswerText(bubble, text) {
       appendLine(bubble, "message-heading", `[${step.number}] ${step.title}`);
       if (step.body) appendLine(bubble, "", step.body);
     } else if (BULLET_PREFIX.test(line)) {
-      appendLine(bubble, "message-bullet", `• ${line.replace(BULLET_PREFIX, "")}`);
+      appendLine(bubble, "message-bullet", line.replace(BULLET_PREFIX, ""), { prefix: "• ", labeled: true });
     } else {
-      appendLine(bubble, "", line);
+      appendLine(bubble, "", line, { labeled: true });
     }
   }
 }
