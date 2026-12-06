@@ -249,11 +249,11 @@ def test_unregistered_term_uses_real_payload_contract_with_mock_provider(monkeyp
         assert messages[0]["role"] == "system"
         assert "[]" in messages[0]["content"]
         assert "일반 지식으로 설명" in messages[0]["content"]
-        assert messages[-1] == {"role": "user", "content": "Docker가 뭐야?"}
-        return httpx.Response(200, json={"choices": [{"message": {"content": "Mock Docker answer"}}]})
+        assert messages[-1] == {"role": "user", "content": "Kubernetes가 뭐야?"}
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Mock Kubernetes answer"}}]})
 
     configure(monkeypatch, handler)
-    assert asyncio.run(ai.generate_answer("Docker가 뭐야?", [])) == "Mock Docker answer"
+    assert asyncio.run(ai.generate_answer("Kubernetes가 뭐야?", [])) == "Mock Kubernetes answer"
 
 
 @pytest.mark.parametrize("usage", [None, [], {"prompt_tokens": "private detail"},

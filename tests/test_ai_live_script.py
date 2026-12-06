@@ -22,7 +22,7 @@ def test_selected_live_cases(case, expected_count, monkeypatch, capsys):
     assert len(calls) == expected_count
     assert f"PASS: {expected_count}" in capsys.readouterr().out
     if case == "unregistered":
-        assert calls == [("Docker가 뭐야?", [])]
+        assert calls == [("Kubernetes가 뭐야?", [])]
     if case == "followup":
         assert calls[1][1] == [("JWT가 뭐야?", "테스트 응답")]
 
@@ -36,7 +36,7 @@ def test_live_failure_is_not_retried(monkeypatch, capsys):
 
     monkeypatch.setattr(check_ai_live, "generate_answer", fake_answer)
     assert asyncio.run(check_ai_live.main("unregistered")) == 1
-    assert calls == ["Docker가 뭐야?"]
+    assert calls == ["Kubernetes가 뭐야?"]
     output = capsys.readouterr().out
     assert "FAIL: 502 AI_ERROR" in output
     assert "private detail" not in output

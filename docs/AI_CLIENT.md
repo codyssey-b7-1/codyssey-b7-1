@@ -57,7 +57,7 @@ HTTPX MockTransport로 공급자/모델 교체, 프롬프트 및 문맥 순서, 
 ## 실제 API 및 화면 검증 (로컬, 선택 실행)
 
 1. 개인 `.env`에 공급자 키, 주소, 모델을 설정합니다. 값은 커밋하거나 공유하지 않습니다.
-2. 프로젝트 루트에서 `python -m scripts.check_ai_live --case unregistered`를 실행하면 Docker 질문 1회만 호출합니다. 참고 정의가 검색되지 않았다는 안내, 컨테이너/이미지의 정확한 설명, 헷갈리는 용어를 사람이 확인합니다. 전체 검증은 `python -m scripts.check_ai_live --case all --delay 10`으로 실행할 수 있으며 총 4회 호출합니다. `--case registered`, `--case comparison`, `--case followup`도 지원합니다(후속 질문은 선행 질문 포함 2회). 간격을 두어도 한도가 보장되지는 않습니다. PASS는 응답 수신을 뜻하며 사실 정확성을 보장하지 않습니다. 429가 발생하면 로그와 공급자 한도를 확인한 뒤 해당 항목만 다시 실행하세요.
+2. 프로젝트 루트에서 `python -m scripts.check_ai_live --case unregistered`를 실행하면 Kubernetes 질문 1회만 호출합니다. 참고 정의가 검색되지 않았다는 안내, 파드/클러스터의 정확한 설명, 헷갈리는 용어를 사람이 확인합니다. 전체 검증은 `python -m scripts.check_ai_live --case all --delay 10`으로 실행할 수 있으며 총 4회 호출합니다. `--case registered`, `--case comparison`, `--case followup`도 지원합니다(후속 질문은 선행 질문 포함 2회). 간격을 두어도 한도가 보장되지는 않습니다. PASS는 응답 수신을 뜻하며 사실 정확성을 보장하지 않습니다. 429가 발생하면 로그와 공급자 한도를 확인한 뒤 해당 항목만 다시 실행하세요.
 3. `.env`에 32바이트 이상 `JWT_SECRET`을 설정하고 `python -m uvicorn app.main:app --reload`로 서버를 시작합니다.
 4. `http://127.0.0.1:8000`에서 테스트 계정 회원가입·로그인 → 새 대화 → `JWT가 뭐야?` → `그럼 이걸 우리 프로젝트에서는 어떻게 써?` 순으로 질문합니다. 정의, 비유, 문맥이 올바른지 확인합니다.
 5. 새로고침하고 대화 기록의 질문/답변/시각이 유지되는지 확인합니다. 다른 계정에서 동일 세션에 접근할 수 없어야 합니다.
