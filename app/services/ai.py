@@ -10,6 +10,7 @@ import httpx
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.logging import logger
+from app.services.answer_format import add_missing_step_titles
 from app.services.terms import get_system_prompt
 
 
@@ -23,7 +24,8 @@ def _build_messages(
     ]
     for previous_question, previous_answer in recent:
         messages.append({"role": "user", "content": previous_question})
-        messages.append({"role": "assistant", "content": previous_answer})
+        # 예전에 제목 없이 저장된 답변도 정리해서 보내 형식이 따라 퍼지지 않게 한다.
+        messages.append({"role": "assistant", "content": add_missing_step_titles(previous_answer)})
     messages.append({"role": "user", "content": question})
     return messages
 
@@ -123,4 +125,4 @@ async def generate_answer(
                           if type(value) is int and value >= 0)
         if detail:
             logger.info("ai_provider_usage user_id=%s request_id=%s %s", user_id, request_id, detail)
-    return answer.strip()
+    return add_missing_step_titles(answer.strip())

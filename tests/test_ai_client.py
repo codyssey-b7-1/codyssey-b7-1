@@ -273,3 +273,26 @@ def test_optional_usage_logging_does_not_break_response(monkeypatch, caplog, usa
         assert "prompt_tokens=321" in caplog.text
     else:
         assert "ai_provider_usage" not in caplog.text
+
+
+UNTITLED_ANSWER = (
+    "① 브랜치는 원본을 그대로 두고 따로 작업해 보는 갈림길이에요.\n"
+    "② 식당에서 메인 요리를 먼저 서빙하고 새 메뉴는 분리된 주방에서 시험하는 것과 비슷해요.\n"
+    "③ 미션에서는 여러 사람이 동시에 작업할 때 브랜치를 나눠 써요.\n"
+    "④ 브랜치와 커밋은 달라요. 커밋은 기록이고 브랜치는 작업 줄기 이름이에요."
+)
+
+
+def test_untitled_provider_answer_gets_step_titles(monkeypatch):
+    def handler(request):
+        return httpx.Response(200, json={"choices": [{"message": {"content": UNTITLED_ANSWER}}]})
+
+    configure(monkeypatch, handler)
+    answer = asyncio.run(ai.generate_answer("브랜치는 왜 나눠?", []))
+    assert answer.split("\n")[0::2] == ["① 한 줄 뜻", "② 일상 비유", "③ 미션에서 쓰이는 상황", "④ 헷갈리는 용어"]
+
+
+def test_untitled_history_answer_is_sent_with_titles():
+    messages = ai._build_messages("그럼 커밋은?", [("브랜치는 왜 나눠?", UNTITLED_ANSWER)], 5)
+    assistant = [m["content"] for m in messages if m["role"] == "assistant"]
+    assert assistant and assistant[0].startswith("① 한 줄 뜻\n브랜치는 원본을")
