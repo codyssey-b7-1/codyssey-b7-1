@@ -603,6 +603,11 @@ html, body {
   text-indent: -1.1em;
 }
 
+.message-bubble .message-label {
+  font-weight: 700;
+  color: var(--accent);
+}
+
 .message-bubble .message-gap {
   height: 0.4rem;
 }

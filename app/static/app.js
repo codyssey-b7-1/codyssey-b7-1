@@ -1,6 +1,6 @@
 import { getToken, getUserEmail, setUnauthorizedHandler } from "/static/js/api.js";
 import { clearAuthAlert, initAuth, showAuthAlert } from "/static/js/auth.js";
-import { initChat } from "/static/js/chat.js";
+import { initChat, restorePendingMessage, syncSendingState } from "/static/js/chat.js";
 import { initSessions, loadSessions, resetSessions } from "/static/js/sessions.js";
 import { initTheme } from "/static/js/theme.js";
 import { typeText } from "/static/js/typing.js";
@@ -72,7 +72,13 @@ function bootstrap() {
   initTheme();
   initLayout();
   initErrorBanner();
-  initSessions({ onSessionSelected: closeSidebar });
+  initSessions({
+    onSessionSelected: () => {
+      closeSidebar();
+      syncSendingState();
+    },
+    onMessagesLoaded: restorePendingMessage,
+  });
   initChat();
 
   setUnauthorizedHandler((message) => {

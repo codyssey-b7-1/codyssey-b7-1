@@ -10,6 +10,7 @@ const sessionTitleEl = document.querySelector("#current-session-title");
 let sessions = [];
 let activeSessionId = null;
 let onSessionSelectedCallback = null;
+let onMessagesLoadedCallback = null;
 
 function isAuthViewVisible() {
   return !document.querySelector("#auth-view")?.classList.contains("hidden");
@@ -75,6 +76,7 @@ export async function selectSession(sessionId) {
     const messages = await api.listMessages(sessionId);
     if (activeSessionId === sessionId) {
       renderMessages(messages);
+      onMessagesLoadedCallback?.(sessionId);
     }
   } catch (error) {
     if (activeSessionId !== sessionId) return;
@@ -198,8 +200,9 @@ export function resetSessions() {
   clearMessages();
 }
 
-export function initSessions({ onSessionSelected } = {}) {
+export function initSessions({ onSessionSelected, onMessagesLoaded } = {}) {
   onSessionSelectedCallback = onSessionSelected || null;
+  onMessagesLoadedCallback = onMessagesLoaded || null;
   newSessionBtn.addEventListener("click", () => {
     createNewSession();
   });
