@@ -521,10 +521,16 @@ html, body {
 }
 
 .prompt-chips {
-  display: flex;
-  flex-wrap: wrap; /* 좁은 화면(모바일)에서만 줄바꿈 */
+  display: grid;
+  grid-template-columns: repeat(3, auto); /* 3개씩 두 줄 */
   justify-content: center;
   gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .prompt-chips {
+    grid-template-columns: repeat(2, auto); /* 좁은 화면은 2개씩 세 줄 */
+  }
 }
 
 .prompt-chip {
