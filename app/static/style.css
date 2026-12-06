@@ -566,6 +566,35 @@ html, body {
   box-shadow: var(--shadow-sm);
 }
 
+.message-bubble {
+  line-height: 1.7;
+}
+
+/* AI 답변: 줄 단위로 그리므로 줄바꿈 보존 대신 일반 흐름을 쓴다 */
+.message-bubble.is-rich {
+  white-space: normal;
+}
+
+.message-bubble .message-heading {
+  margin-top: 0.85rem;
+  margin-bottom: 0.15rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.message-bubble .message-heading:first-child {
+  margin-top: 0;
+}
+
+.message-bubble .message-bullet {
+  padding-left: 1.1em;
+  text-indent: -1.1em;
+}
+
+.message-bubble .message-gap {
+  height: 0.4rem;
+}
+
 .message-row.is-user .message-bubble {
   background: var(--bubble-user-bg);
   color: var(--bubble-user-text);
@@ -669,6 +698,11 @@ html, body {
   font: inherit;
   font-size: 0.95rem;
   max-height: 160px;
+}
+
+/* 전역 textarea:focus-visible 규칙이 덮어쓰지 않도록 한다. 포커스는 바깥 입력 상자의 테두리로 표시한다. */
+.chat-composer textarea:focus-visible {
+  outline: none;
 }
 
 .composer-footer {

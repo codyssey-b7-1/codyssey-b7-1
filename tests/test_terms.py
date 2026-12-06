@@ -42,6 +42,13 @@ def test_invalid_json_and_missing_file_rejected(tmp_path):
         load_terms(path)
 
 
+def test_system_prompt_asks_for_short_plain_text_answers():
+    prompt = get_system_prompt("JWT가 뭐야?")
+    assert "700자 이내" in prompt
+    assert "'• '로 시작하는 항목" in prompt
+    assert "마크다운은 쓰지 마세요" in prompt
+
+
 def test_system_prompt_includes_rules_and_relevant_glossary_entries():
     prompt = get_system_prompt("JWT가 뭐야?")
     assert "코디세이 AI/SW 미션 용어 학습 도우미" in prompt
