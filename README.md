@@ -277,7 +277,7 @@ INFO request_completed request_id=ab12cd34 method=POST path=/chat/sessions/1/mes
 | 단계 | 이벤트 이름 |
 | --- | --- |
 | 요청 수신·종료 | `request_received`, `request_completed` (처리 결과와 소요 시간 포함) |
-| AI 호출 | `ai_call_start`, `ai_call_success`, `ai_call_failure` (실패 종류, 사용자 ID, 지연 시간) |
+| AI 호출 | `ai_call_start`, `ai_call_success`, `ai_call_failure` (실패 종류, 사용자 ID, 지연 시간), `ai_provider_usage` (공급자가 알려 준 토큰 사용량) |
 | DB 저장 | `message_save_success`, `message_save_failure`, `session_save_success` |
 | 인증 | `signup_success`, `login_success`, `login_fail`, `auth_token_invalid` |
 | 설정 | `config_warning` (서버 시작 시 빠진 설정의 키 이름) |
@@ -329,7 +329,7 @@ Dockerfile, docker-compose.yml   배포 설정
 | 신지섭(`tlswltjq`) | 데이터 | 16 | [#3](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/3), [#8](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/8) | `users`·`chat_sessions`·`messages` 모델, 외래 키 검사, 대화·메시지 저장·조회, 남의 대화 404 처리, 최근 대화 문맥 전달, 저장 성공·실패 로그와 롤백, 테스트 |
 | 장양환(`surilog`) | 인증 | 16 | [#6](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/6), [#10](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/10) | bcrypt 비밀번호 해시, JWT 발급·검증, 회원가입·로그인 API, 이메일·비밀번호 입력 검증, 채팅 API 로그인 보호(`get_current_user`), 테스트 |
 | 김남섭(`rye6837-web`) | 화면 | 15 | [#4](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/4), [#9](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/9) | 로그인·채팅 화면, 라이트·다크 테마, API 클라이언트와 토큰 저장, 대화 목록·메시지 렌더링, 입력 검증과 오류 안내, 키보드 접근성, 답변 복사 |
-| 김민아(`mina1016`) | AI 연동 | 13 | [#1](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/1), [#11](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/11), [#12](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/12) | OpenAI 호환 AI 클라이언트, 시간 제한·예외 처리, 용어집 검색과 시스템 프롬프트, 사용자별 AI 실패 로그, 실제 AI 점검 스크립트, 연동 문서 |
+| 김민아(`mina1016`) | AI 연동 · 프롬프트 최적화 | 13 | [#1](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/1), [#11](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/11), [#12](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/12) | OpenAI 호환 멀티 모델 AI 클라이언트, 시간 제한·예외 처리, 용어집 기반 시스템 프롬프트와 대화 문맥 관리, 관련 용어 검색 기반 프롬프트 최적화, 사용자별 AI 호출 실패 및 토큰 사용량 로깅, 자동화·통합 테스트, 실제 AI API 호출 검증, 기술 문서 작성 |
 
 `git log`에서 작성자 이름이 GitHub ID와 다르게 보이는 경우: `Moonjeong Kim` = `segretoo`, `Jiseop, Shin` = `tlswltjq`, `namsup`·`rye6837` = `rye6837-web`, `yanghwan` = `surilog` (GitHub 웹에서 병합할 때 찍히는 이름 포함)
 
