@@ -36,7 +36,7 @@
 
 | 영역 | 기능 |
 | --- | --- |
-| 인증 | 회원가입, 로그인(JWT, 유효 시간 60분), 비밀번호 bcrypt 해시 저장 |
+| 인증 | 회원가입, 로그인(JWT, 유효 시간 60분), 비밀번호 bcrypt 해시 저장, 같은 이메일로 5번 실패하면 5분간 잠금 |
 | 접근 제어 | 채팅·대화 목록 API는 로그인한 사용자만 사용, 토큰이 없거나 만료되면 401 |
 | 챗봇 | 용어집 기반 프롬프트, 같은 대화의 최근 5개 Q/A를 문맥으로 전달, 4단계 답변 형식 보정 |
 | 대화 관리 | 대화 만들기·목록·이어서 질문·삭제, 첫 질문으로 제목 자동 생성 |
@@ -48,7 +48,8 @@
 
 ```mermaid
 flowchart LR
-  B[브라우저<br>HTML/CSS/JS] -->|HTTP JSON + Bearer 토큰| F[FastAPI]
+  B[브라우저<br>HTML/CSS/JS] -->|HTTPS| W[Caddy<br>인증서 자동 발급]
+  W -->|HTTP JSON + Bearer 토큰| F[FastAPI]
   F --> A[auth 라우터<br>회원가입·로그인]
   F --> C[chat 라우터<br>대화·질문]
   C -->|토큰 검증| J[get_current_user]
@@ -61,6 +62,7 @@ flowchart LR
 
 | 구성 요소 | 역할 |
 | --- | --- |
+| `Caddyfile`, `docker-compose.yml` | HTTPS 진입점(Caddy), 앱 컨테이너 실행 |
 | `app/static/` | 로그인, 대화 목록, 채팅 화면 |
 | `app/main.py` | 라우터 등록, 요청 로그, 시작할 때 테이블 생성과 설정 점검 |
 | `app/api/auth.py`, `deps.py` | 회원가입·로그인, JWT 발급과 검증 |
@@ -79,7 +81,7 @@ AI API 키는 서버에서만 사용하며 브라우저로 보내지 않습니�
 - 프레임워크/DB: FastAPI, SQLAlchemy 2, SQLite
 - 주요 라이브러리: uvicorn, httpx(AI 호출), PyJWT, bcrypt, pydantic-settings, pytest (`requirements.txt`에 버전 고정)
 - 실행/배포 방식: 로컬은 `uvicorn`, 배포는 Docker Compose
-- 배포 환경: Oracle Cloud Infrastructure(OCI) Always Free 인스턴스, Ubuntu 24.04 (ARM)
+- 배포 환경: Oracle Cloud Infrastructure(OCI) Always Free 인스턴스, Ubuntu 24.04 (ARM), Caddy로 HTTPS 적용(`chat.cody-log.com`)
 - AI 공급자: Upstage Solar (`solar-pro4`). OpenAI 호환 API라서 `.env` 값만 바꾸면 다른 공급자로 바꿀 수 있습니다.
 
 ## 배포 & 실행 방법
@@ -201,6 +203,7 @@ curl -X POST $BASE/chat/sessions/1/messages \
 | 401 | `UNAUTHORIZED` | 토큰 없음·만료·위조 |
 | 404 | `NOT_FOUND` | 없는 대화 또는 남의 대화 |
 | 409 | `DUPLICATE_EMAIL` | 이미 가입된 이메일 |
+| 429 | `TOO_MANY_ATTEMPTS` | 같은 이메일로 로그인 5번 실패 후 5분 잠금 (맞는 비밀번호도 거절) |
 | 422 | `INVALID_INPUT` | 빈 질문, 500자 초과, 이메일·비밀번호 형식 오류 |
 | 502 | `AI_ERROR` | AI API 실패, 설정 누락 |
 | 504 | `AI_TIMEOUT` | AI API 시간 초과 |
@@ -280,7 +283,7 @@ INFO request_completed request_id=ab12cd34 method=POST path=/chat/sessions/1/mes
 | 요청 수신·종료 | `request_received`, `request_completed` (처리 결과와 소요 시간 포함) |
 | AI 호출 | `ai_call_start`, `ai_call_success`, `ai_call_failure` (실패 종류, 사용자 ID, 지연 시간), `ai_provider_usage` (공급자가 알려 준 토큰 사용량) |
 | DB 저장 | `message_save_success`, `message_save_failure`, `session_save_success` |
-| 인증 | `signup_success`, `login_success`, `login_fail`, `auth_token_invalid` |
+| 인증 | `signup_success`, `login_success`, `login_fail`, `login_blocked`, `auth_token_invalid` |
 | 설정 | `config_warning` (서버 시작 시 빠진 설정의 키 이름) |
 
 ## 민감정보 관리
@@ -306,7 +309,7 @@ app/
 scripts/         DB 확인 SQL, 실제 AI 호출 점검 스크립트
 tests/           테스트
 docs/            API 명세, AI 클라이언트 설명
-Dockerfile, docker-compose.yml   배포 설정
+Dockerfile, docker-compose.yml, Caddyfile   배포 설정(앱 컨테이너, HTTPS)
 ```
 
 - `app/data/terms.json`: 챗봇이 참고하는 미션 용어집(223개). 수정한 뒤 서버를 다시 시작해야 반영됩니다.
@@ -316,7 +319,7 @@ Dockerfile, docker-compose.yml   배포 설정
 ## 협업 방식
 
 - 브랜치: `feature/*`, `fix/*`, `docs/*` → `develop` → `main`. `main`과 `develop`에는 직접 push할 수 없고 GitHub 규칙(Ruleset)으로 막아 두었습니다.
-- PR: 병합하려면 다른 팀원의 승인이 1명 필요하고(작성자 본인은 승인할 수 없습니다), 팀 규칙에 따라 **Merge commit**으로 병합합니다(Squash 금지). PR #1~#17이 모두 이 방식으로 병합됐습니다.
+- PR: 병합하려면 다른 팀원의 승인이 1명 필요하고(작성자 본인은 승인할 수 없습니다), 팀 규칙에 따라 **Merge commit**으로 병합합니다(Squash 금지). PR #1~#22, #24가 이 방식으로 병합됐습니다.
 - 커밋: `feat:`, `fix:`, `docs:`처럼 타입을 앞에 붙입니다.
 - 자세한 규칙: [CONTRIBUTING.md](CONTRIBUTING.md)
 
@@ -326,9 +329,9 @@ Dockerfile, docker-compose.yml   배포 설정
 
 | 이름(GitHub ID) | 역할 | 커밋 | PR | 작업 요약 |
 | --- | --- | --- | --- | --- |
-| 김문정(`segretoo`) | 팀장 · 배포/통합 | 34 | [#2](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/2), [#5](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/5), [#7](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/7), [#13](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/13), [#14](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/14), [#15](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/15), [#16](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/16), [#17](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/17) | 프로젝트 기본 구조·컨벤션·API 초안, 용어집 223개 작성, 요청 로그·설정 경고, Docker 배포와 OCI 서버 배포, 대화 삭제 API, 답변 가독성·형식 보정, 터미널 테마 UI, README |
+| 김문정(`segretoo`) | 팀장 · 배포/통합 | 43 | [#2](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/2), [#5](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/5), [#7](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/7), [#13](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/13), [#14](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/14), [#15](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/15), [#16](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/16), [#17](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/17), [#18](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/18), [#19](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/19), [#20](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/20), [#21](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/21), [#22](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/22) | 프로젝트 기본 구조·컨벤션·API 초안, 용어집 223개 작성, 요청 로그·설정 경고, Docker 배포와 OCI 서버 배포, 대화 삭제 API, 답변 가독성·형식 보정, 터미널 테마 UI, HTTPS 적용(Caddy·도메인 연결), README·문서 정리 |
 | 신지섭(`tlswltjq`) | 데이터 | 16 | [#3](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/3), [#8](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/8) | `users`·`chat_sessions`·`messages` 모델, 외래 키 검사, 대화·메시지 저장·조회, 남의 대화 404 처리, 최근 대화 문맥 전달, 저장 성공·실패 로그와 롤백, 테스트 |
-| 장양환(`surilog`) | 인증 | 16 | [#6](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/6), [#10](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/10) | bcrypt 비밀번호 해시, JWT 발급·검증, 회원가입·로그인 API, 이메일·비밀번호 입력 검증, 채팅 API 로그인 보호(`get_current_user`), 테스트 |
+| 장양환(`surilog`) | 인증 | 19 | [#6](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/6), [#10](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/10), [#24](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/24) | bcrypt 비밀번호 해시, JWT 발급·검증, 회원가입·로그인 API, 이메일·비밀번호 입력 검증, 채팅 API 로그인 보호(`get_current_user`), 로그인 시도 제한(같은 이메일 5회 실패 시 5분 잠금, 429), 테스트 |
 | 김남섭(`rye6837-web`) | 화면 | 15 | [#4](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/4), [#9](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/9) | 로그인·채팅 화면, 라이트·다크 테마, API 클라이언트와 토큰 저장, 대화 목록·메시지 렌더링, 입력 검증과 오류 안내, 키보드 접근성, 답변 복사 |
 | 김민아(`mina1016`) | AI 연동 · 프롬프트 최적화 | 13 | [#1](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/1), [#11](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/11), [#12](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/12) | OpenAI 호환 멀티 모델 AI 클라이언트, 시간 제한·예외 처리, 용어집 기반 시스템 프롬프트와 대화 문맥 관리, 관련 용어 검색 기반 프롬프트 최적화, 사용자별 AI 호출 실패 및 토큰 사용량 로깅, 자동화·통합 테스트, 실제 AI API 호출 검증, 기술 문서 작성 |
 
@@ -399,5 +402,6 @@ Dockerfile, docker-compose.yml   배포 설정
 - **용어집 밖의 질문**: 용어집에 없는 용어(예: Kubernetes)는 "참고 정의를 찾지 못했다"고 알린 뒤 일반 지식으로 설명합니다.
 - **대화 전환 중 응답**: 한 대화가 응답을 기다리는 중에도 다른 대화에서 질문할 수 있도록 대화별로 전송 상태를 따로 관리합니다.
 - **서버 접속이 안 될 때**: 클라우드 보안 목록의 8000·80·443 포트와 서버 OS 방화벽(`iptables`) 둘 다 열려 있어야 합니다.
-- **HTTP 사용**: 현재 서비스 URL은 HTTPS가 아닌 HTTP입니다. 실제 서비스로 운영한다면 도메인과 HTTPS 적용이 필요합니다.
+- **HTTPS**: 서비스 URL은 Caddy가 인증서를 자동 발급·갱신하는 HTTPS(`chat.cody-log.com`)입니다. 대비용으로 열어 둔 `http://서버IP:8000`은 암호화되지 않으므로 사용할 때는 HTTPS 주소를 권장합니다.
+- **로그인 잠금**: 실패 횟수는 서버 메모리에 저장해서 서버를 다시 시작하면 초기화됩니다. 다른 사람이 내 이메일로 5번 틀려도 5분간 로그인할 수 없습니다(IP가 아니라 이메일 기준).
 - **무료 인스턴스**: Always Free 인스턴스는 사용량이 오래 낮으면 회수될 수 있어서, 평가 기간에는 주기적으로 접속해 상태를 확인합니다.
