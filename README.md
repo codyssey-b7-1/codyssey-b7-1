@@ -315,7 +315,7 @@ Dockerfile, docker-compose.yml   배포 설정
 ## 협업 방식
 
 - 브랜치: `feature/*`, `fix/*`, `docs/*` → `develop` → `main`. `main`과 `develop`에는 직접 push할 수 없고 GitHub 규칙(Ruleset)으로 막아 두었습니다.
-- PR: 승인 1명이 필요하고, 작성자 본인은 승인할 수 없으며, **Merge commit**으로만 병합합니다. PR #1~#17이 모두 이 방식으로 병합됐습니다.
+- PR: 병합하려면 다른 팀원의 승인이 1명 필요하고(작성자 본인은 승인할 수 없습니다), 팀 규칙에 따라 **Merge commit**으로 병합합니다(Squash 금지). PR #1~#17이 모두 이 방식으로 병합됐습니다.
 - 커밋: `feat:`, `fix:`, `docs:`처럼 타입을 앞에 붙입니다.
 - 자세한 규칙: [CONTRIBUTING.md](CONTRIBUTING.md)
 
@@ -323,15 +323,15 @@ Dockerfile, docker-compose.yml   배포 설정
 
 커밋 수는 `develop` 브랜치의 병합 커밋을 제외한 개수이고, `git log`와 GitHub PR 기록으로 확인할 수 있습니다.
 
-| GitHub ID | 역할 | 커밋 | PR | 작업 요약 |
+| 이름(GitHub ID) | 역할 | 커밋 | PR | 작업 요약 |
 | --- | --- | --- | --- | --- |
-| `segretoo` (김문정) | 팀장 · 배포/통합 | 34 | #2, #5, #7, #13~#17 | 프로젝트 기본 구조·컨벤션·API 초안, 용어집 223개 작성, 요청 로그·설정 경고, Docker 배포와 OCI 서버 배포, 대화 삭제 API, 답변 가독성·형식 보정, 터미널 테마 UI, README |
-| `tlswltjq` | 데이터 | 16 | #3, #8 | `users`·`chat_sessions`·`messages` 모델, 외래 키 검사, 대화·메시지 저장·조회, 남의 대화 404 처리, 최근 대화 문맥 전달, 저장 성공·실패 로그와 롤백, 테스트 |
-| `surilog` | 인증 | 16 | #6, #10 | bcrypt 비밀번호 해시, JWT 발급·검증, 회원가입·로그인 API, 이메일·비밀번호 입력 검증, 채팅 API 로그인 보호(`get_current_user`), 테스트 |
-| `rye6837-web` | 화면 | 15 | #4, #9 | 로그인·채팅 화면, 라이트·다크 테마, API 클라이언트와 토큰 저장, 대화 목록·메시지 렌더링, 입력 검증과 오류 안내, 키보드 접근성, 답변 복사 |
-| `mina1016` | AI 연동 | 13 | #1, #11, #12 | OpenAI 호환 AI 클라이언트, 시간 제한·예외 처리, 용어집 검색과 시스템 프롬프트, 사용자별 AI 실패 로그, 실제 AI 점검 스크립트, 연동 문서 |
+| 김문정(`segretoo`) | 팀장 · 배포/통합 | 34 | [#2](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/2), [#5](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/5), [#7](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/7), [#13](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/13), [#14](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/14), [#15](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/15), [#16](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/16), [#17](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/17) | 프로젝트 기본 구조·컨벤션·API 초안, 용어집 223개 작성, 요청 로그·설정 경고, Docker 배포와 OCI 서버 배포, 대화 삭제 API, 답변 가독성·형식 보정, 터미널 테마 UI, README |
+| 신지섭(`tlswltjq`) | 데이터 | 16 | [#3](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/3), [#8](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/8) | `users`·`chat_sessions`·`messages` 모델, 외래 키 검사, 대화·메시지 저장·조회, 남의 대화 404 처리, 최근 대화 문맥 전달, 저장 성공·실패 로그와 롤백, 테스트 |
+| 장양환(`surilog`) | 인증 | 16 | [#6](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/6), [#10](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/10) | bcrypt 비밀번호 해시, JWT 발급·검증, 회원가입·로그인 API, 이메일·비밀번호 입력 검증, 채팅 API 로그인 보호(`get_current_user`), 테스트 |
+| 김남섭(`rye6837-web`) | 화면 | 15 | [#4](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/4), [#9](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/9) | 로그인·채팅 화면, 라이트·다크 테마, API 클라이언트와 토큰 저장, 대화 목록·메시지 렌더링, 입력 검증과 오류 안내, 키보드 접근성, 답변 복사 |
+| 김민아(`mina1016`) | AI 연동 | 13 | [#1](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/1), [#11](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/11), [#12](https://github.com/codyssey-b7-1/codyssey-b7-1/pull/12) | OpenAI 호환 AI 클라이언트, 시간 제한·예외 처리, 용어집 검색과 시스템 프롬프트, 사용자별 AI 실패 로그, 실제 AI 점검 스크립트, 연동 문서 |
 
-Git 작성자 이름이 GitHub ID와 다르게 보이는 경우: `Moonjeong Kim` = `segretoo`, `Jiseop, Shin` = `tlswltjq`, `namsup` = `rye6837-web`
+`git log`에서 작성자 이름이 GitHub ID와 다르게 보이는 경우: `Moonjeong Kim` = `segretoo`, `Jiseop, Shin` = `tlswltjq`, `namsup`·`rye6837` = `rye6837-web`, `yanghwan` = `surilog` (GitHub 웹에서 병합할 때 찍히는 이름 포함)
 
 ## 학습 목표 & 설명
 
@@ -376,7 +376,7 @@ Git 작성자 이름이 GitHub ID와 다르게 보이는 경우: `Moonjeong Kim`
 **Q. 브랜치 전략과 PR 협업은 어떻게 운영했나요?**
 **`feature/*` → `develop` → `main`으로 나누고, 직접 push를 규칙으로 막아 PR 기록이 남게 했습니다.**
 
-- GitHub Ruleset으로 `main`·`develop`의 직접 push를 막고, 승인 1명 + Merge commit만 허용했습니다. 작성자는 자기 PR을 승인할 수 없어서 항상 다른 팀원의 리뷰를 거칩니다.
+- GitHub Ruleset으로 `main`·`develop`의 직접 push와 삭제를 막고, PR 병합에 승인 1명을 요구했습니다. 작성자는 자기 PR을 승인할 수 없어서 항상 다른 팀원의 리뷰를 거칩니다. 병합 방식은 팀 규칙으로 Merge commit만 쓰기로 했습니다.
 - 담당 영역(인증·AI·데이터·화면·배포)별로 브랜치를 나눠 PR #1~#17이 병합됐고, 다른 담당의 파일을 고칠 때는 미리 알립니다.
 - 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md), API 변경은 [docs/API.md](docs/API.md)에 함께 기록했습니다.
 
