@@ -1,4 +1,4 @@
-"""DB 모델 (C 담당).
+"""DB 모델 (데이터 담당).
 
 users 1 ─ N chat_sessions 1 ─ N messages
 질문과 답변은 한 번의 주고받기를 messages 한 행에 함께 저장한다.

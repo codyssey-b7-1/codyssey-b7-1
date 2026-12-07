@@ -52,11 +52,11 @@ git push -u origin feature/auth-signup
 ## 담당 영역
 | 담당 | 주요 파일 |
 | --- | --- |
-| 팀장 | `app/main.py`, `app/core/`, 배포, README |
-| A 인증 | `app/api/auth.py`, `app/api/deps.py`, `app/schemas/auth.py` |
-| B AI 연동 | `app/services/ai.py`, `app/schemas/chat.py` |
-| C 데이터 | `app/db/`, `app/api/chat.py`, `scripts/` |
-| D 화면 | `app/static/` |
+| 김문정(`segretoo`) 팀장 | `app/main.py`, `app/core/`, 배포, README |
+| 장양환(`surilog`) 인증 | `app/api/auth.py`, `app/api/deps.py`, `app/schemas/auth.py` |
+| 김민아(`mina1016`) AI 연동 | `app/services/ai.py`, `app/schemas/chat.py` |
+| 신지섭(`tlswltjq`) 데이터 | `app/db/`, `app/api/chat.py`, `scripts/` |
+| 김남섭(`rye6837-web`) 화면 | `app/static/` |
 
 다른 담당의 파일을 고칠 때는 미리 알립니다.
 
