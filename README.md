@@ -14,8 +14,8 @@
 
 **미션**: B7-1 · 웹 기반 AI 챗봇 서비스 개발 프로젝트 (Term Project)
 
-- 서비스 URL: http://168.110.36.126:8000
-- API 문서(Swagger): http://168.110.36.126:8000/docs
+- 서비스 URL: https://chat.cody-log.com (HTTP 직접 접속: http://168.110.36.126:8000)
+- API 문서(Swagger): https://chat.cody-log.com/docs
 - GitHub 저장소: https://github.com/codyssey-b7-1/codyssey-b7-1
 
 ## 프로젝트 개요
@@ -156,7 +156,7 @@ curl http://localhost:8000/health   # {"status":"ok"}
 ### 요청·응답 예시
 
 ```bash
-BASE=http://168.110.36.126:8000
+BASE=https://chat.cody-log.com
 
 # 1. 회원가입
 curl -X POST $BASE/auth/signup -H "Content-Type: application/json" \
