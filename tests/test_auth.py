@@ -7,7 +7,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.api import deps
+from app.api import auth, deps
 from app.api.auth import hash_password, verify_password
 from app.api.deps import ALGORITHM, create_access_token, decode_access_token
 from app.core.config import Settings
@@ -23,6 +23,13 @@ SECRET = "test-only-secret-not-for-production-0123456789"
 def jwt_settings(monkeypatch):
     settings = Settings(_env_file=None, jwt_secret=SECRET, jwt_expire_minutes=60)
     monkeypatch.setattr(deps, "get_settings", lambda: settings)
+
+
+@pytest.fixture(autouse=True)
+def reset_login_failures():
+    auth._login_failures.clear()
+    yield
+    auth._login_failures.clear()
 
 
 def _token(secret: str, exp_delta: timedelta, algorithm: str = ALGORITHM) -> str:
@@ -161,6 +168,72 @@ def test_login_wrong_password_and_unknown_email_look_the_same(client):
     assert wrong_pw.status_code == no_user.status_code == 401
     assert wrong_pw.json() == no_user.json()
     assert wrong_pw.json()["error"] == "INVALID_CREDENTIALS"
+
+
+# ---- 로그인 시도 제한 (비밀번호 대입 방지) ----
+
+def _login(c, email="alice@example.com", password="pw123456"):
+    return c.post("/auth/login", json={"email": email, "password": password})
+
+
+def _fail_logins(c, times, email="alice@example.com"):
+    for _ in range(times):
+        assert _login(c, email, "wrong-pass").status_code == 401
+
+
+def test_login_locked_after_max_failures_even_with_right_password(client):
+    c, _ = client
+    _signup(c)
+    _fail_logins(c, auth.MAX_LOGIN_FAILURES)
+    response = _login(c)  # 맞는 비밀번호
+    assert response.status_code == 429
+    assert response.json()["error"] == "TOO_MANY_ATTEMPTS"
+
+
+def test_unknown_email_is_locked_the_same_way(client):
+    c, _ = client
+    _signup(c)
+    _fail_logins(c, auth.MAX_LOGIN_FAILURES)
+    _fail_logins(c, auth.MAX_LOGIN_FAILURES, email="nobody@example.com")
+    known = _login(c, password="wrong-pass")
+    unknown = _login(c, "nobody@example.com", "wrong-pass")
+    assert known.status_code == unknown.status_code == 429
+    assert known.json() == unknown.json()
+
+
+def test_lock_is_per_email_and_case_insensitive(client):
+    c, _ = client
+    _signup(c)
+    _signup(c, email="bob@example.com")
+    _fail_logins(c, auth.MAX_LOGIN_FAILURES, email="ALICE@example.com")
+    assert _login(c).status_code == 429
+    assert _login(c, "bob@example.com").status_code == 200
+
+
+def test_success_resets_failure_count(client):
+    c, _ = client
+    _signup(c)
+    _fail_logins(c, auth.MAX_LOGIN_FAILURES - 1)
+    assert _login(c).status_code == 200
+    _fail_logins(c, auth.MAX_LOGIN_FAILURES - 1)
+    assert _login(c).status_code == 200
+
+
+def test_lock_expires(client, monkeypatch):
+    c, _ = client
+    _signup(c)
+    _fail_logins(c, auth.MAX_LOGIN_FAILURES)
+    monkeypatch.setattr(auth, "LOGIN_LOCK_SECONDS", 0)  # 잠금 시간이 지난 것처럼
+    assert _login(c).status_code == 200
+
+
+def test_tracked_emails_are_pruned_when_full(monkeypatch):
+    monkeypatch.setattr(auth, "MAX_TRACKED_EMAILS", 3)
+    for i in range(3):
+        auth._record_failure(f"old{i}@example.com")
+    monkeypatch.setattr(auth, "LOGIN_LOCK_SECONDS", 0)  # 기존 기록이 모두 만료된 것처럼
+    auth._record_failure("new@example.com")
+    assert list(auth._login_failures) == ["new@example.com"]
 
 
 # ---- 채팅 API 보호: get_current_user (실제 토큰 검증, 바꿔 끼우지 않음) ----
