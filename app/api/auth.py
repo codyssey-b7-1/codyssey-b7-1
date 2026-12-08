@@ -48,7 +48,7 @@ _DUMMY_HASH = hash_password("dummy-password-for-timing")
 MAX_LOGIN_FAILURES = 5
 LOGIN_LOCK_SECONDS = 300
 MAX_TRACKED_EMAILS = 10_000  # 아무 이메일이나 계속 보내 메모리를 채우는 공격 대비
-_login_failures: dict[str, tuple[int, float]] = {}  # 이메일 -> (실패 횟수, 첫 실패 시각)
+_login_failures: dict[str, tuple[int, float]] = {}  # 이메일 -> (시도 횟수, 첫 시도 시각). 성공하면 지운다.
 _failures_lock = threading.Lock()  # 로그인 요청이 여러 스레드에서 동시에 처리되므로
 
 
@@ -56,16 +56,12 @@ def _expired(first_failed_at: float, now: float) -> bool:
     return now - first_failed_at >= LOGIN_LOCK_SECONDS
 
 
-def _is_locked(email: str) -> bool:
-    with _failures_lock:
-        count, first_failed_at = _login_failures.get(email, (0, 0.0))
-        if _expired(first_failed_at, time.monotonic()):
-            _login_failures.pop(email, None)
-            return False
-        return count >= MAX_LOGIN_FAILURES
+def _try_start_login(email: str) -> bool:
+    """잠겼으면 False. 아니면 시도 1회를 '미리' 세고 True.
 
-
-def _record_failure(email: str) -> None:
+    확인과 차감을 한 Lock 안에서 한 번에 한다. 따로 하면 bcrypt(약 0.2초) 동안 그 사이로
+    동시 요청이 몰려 들어와 제한보다 많이 맞혀 볼 수 있다 (TOCTOU).
+    """
     with _failures_lock:
         now = time.monotonic()
         if len(_login_failures) >= MAX_TRACKED_EMAILS:
@@ -74,7 +70,10 @@ def _record_failure(email: str) -> None:
         count, first_failed_at = _login_failures.get(email, (0, now))
         if _expired(first_failed_at, now):
             count, first_failed_at = 0, now
+        if count >= MAX_LOGIN_FAILURES:
+            return False
         _login_failures[email] = (count + 1, first_failed_at)
+        return True
 
 
 def _clear_failures(email: str) -> None:
@@ -102,7 +101,7 @@ def signup(body: SignupRequest, db: Session = Depends(get_db)) -> UserResponse:
 @router.post("/login", response_model=TokenResponse)
 def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     # 잠긴 동안에는 비밀번호를 확인하지 않는다. 맞는 비밀번호여도 거절해야 대입을 계속할 수 없다.
-    if _is_locked(body.email):
+    if not _try_start_login(body.email):
         logger.warning("login_blocked reason=too_many_failures")
         raise AppError(
             429, "TOO_MANY_ATTEMPTS", "로그인 시도가 너무 많습니다. 5분 후 다시 시도해 주세요."
@@ -112,7 +111,7 @@ def login(body: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     password_ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
     if user is None or not password_ok:
         # 이메일이 없는지 비밀번호가 틀렸는지 구분하지 않는다 (가입 여부 노출 방지).
-        _record_failure(body.email)
+        # 실패 횟수는 _try_start_login에서 이미 셌다.
         logger.warning("login_fail reason=invalid_credentials")
         raise AppError(401, "INVALID_CREDENTIALS", "이메일 또는 비밀번호가 올바르지 않습니다.")
 
