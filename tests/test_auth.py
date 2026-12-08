@@ -1,3 +1,4 @@
+import threading
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -230,10 +231,41 @@ def test_lock_expires(client, monkeypatch):
 def test_tracked_emails_are_pruned_when_full(monkeypatch):
     monkeypatch.setattr(auth, "MAX_TRACKED_EMAILS", 3)
     for i in range(3):
-        auth._record_failure(f"old{i}@example.com")
+        auth._try_start_login(f"old{i}@example.com")
     monkeypatch.setattr(auth, "LOGIN_LOCK_SECONDS", 0)  # 기존 기록이 모두 만료된 것처럼
-    auth._record_failure("new@example.com")
+    auth._try_start_login("new@example.com")
     assert list(auth._login_failures) == ["new@example.com"]
+
+
+def test_attempt_is_counted_before_password_check(client, monkeypatch):
+    # bcrypt가 도는 동안에도 이미 1회로 세어져 있어야, 그 틈에 들어온 동시 요청이 공짜로 통과하지 못한다.
+    c, _ = client
+    seen = []
+
+    def spy(password, password_hash):
+        seen.append(auth._login_failures["alice@example.com"][0])
+        return False
+
+    monkeypatch.setattr(auth, "verify_password", spy)
+    _login(c, password="wrong-pass")
+    assert seen == [1]
+
+
+def test_concurrent_attempts_cannot_exceed_limit():
+    # 20개가 동시에 출발해도 확인+차감이 한 번에 일어나서 딱 MAX_LOGIN_FAILURES개만 통과한다.
+    start = threading.Barrier(20)
+    results = []
+
+    def attempt():
+        start.wait()
+        results.append(auth._try_start_login("alice@example.com"))
+
+    threads = [threading.Thread(target=attempt) for _ in range(20)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert results.count(True) == auth.MAX_LOGIN_FAILURES
 
 
 # ---- 채팅 API 보호: get_current_user (실제 토큰 검증, 바꿔 끼우지 않음) ----
