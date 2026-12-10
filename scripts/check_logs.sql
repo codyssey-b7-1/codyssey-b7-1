@@ -1,4 +1,4 @@
--- TODO(C): 모델 구현 후 컬럼을 맞춘다.
+-- 최근 대화 20건을 사용자·시간과 함께 확인한다. (컬럼은 app/db/models.py 기준)
 -- 실행: sqlite3 chatbot.db < scripts/check_logs.sql
 SELECT s.user_id, m.created_at, m.question, m.answer
 FROM messages AS m

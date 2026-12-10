@@ -1,0 +1,7 @@
+# HTTPS 진입점. Let's Encrypt 인증서를 자동으로 발급·갱신하고
+# 요청을 같은 Docker 네트워크의 chatbot 컨테이너(8000)로 넘긴다.
+# 발급 조건: DNS A 레코드(chat.cody-log.com → 서버 IP), TCP 80·443 개방.
+chat.cody-log.com {
+	encode gzip
+	reverse_proxy chatbot:8000
+}
