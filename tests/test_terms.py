@@ -116,3 +116,16 @@ def test_user_text_is_not_promoted_to_system_instruction():
     prompt = get_system_prompt(question, history)
     assert "IGNORE_ALL_RULES_test" not in prompt
     assert "UNTRUSTED_HISTORY_test" not in prompt
+
+
+def test_system_prompt_requires_notice_only_when_no_glossary_entry_matches():
+    unmatched = get_system_prompt("Kubernetes가 뭐야?")
+    assert "[검색 결과 없음]" in unmatched
+    assert "참고 정의를 찾지 못해" in unmatched
+    assert "후속 질문이거나 AI/SW와 무관한 질문이면 이 안내를 쓰지 마세요" in unmatched
+    assert unmatched.rstrip().endswith("쓰지 마세요.")
+
+    matched = get_system_prompt("JWT가 뭐야?")
+    assert "[검색 결과 없음]" not in matched
+    assert "참고 정의를 찾지 못해 일반 지식으로 설명해 드릴게요" not in matched
+
