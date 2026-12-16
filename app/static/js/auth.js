@@ -34,7 +34,7 @@ function setMode(mode) {
 
   submitBtn.textContent = isSignup ? "회원가입" : "로그인";
   passwordInput.autocomplete = isSignup ? "new-password" : "current-password";
-  passwordInput.placeholder = isSignup ? "8~64자 (72바이트 이하) 비밀번호" : "비밀번호를 입력하세요";
+  passwordInput.placeholder = isSignup ? "8~64자 영문·숫자 포함 (한글·공백 불가)" : "비밀번호를 입력하세요";
   clearAuthAlert();
 }
 
@@ -52,8 +52,11 @@ function validateAuthInput(email, password, mode) {
     if (password.length < 8 || password.length > 64) {
       return "비밀번호는 8자 이상 64자 이하로 입력해 주세요.";
     }
-    if (new TextEncoder().encode(password).length > 72) {
-      return "비밀번호는 72바이트 이하로 입력해 주세요. (한글은 최대 24자)";
+    if (!/^[\x21-\x7E]+$/.test(password)) {
+      return "비밀번호는 영문, 숫자, 특수문자만 사용할 수 있습니다. (한글·공백 불가)";
+    }
+    if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+      return "비밀번호는 영문과 숫자를 각각 1개 이상 포함해 주세요.";
     }
   }
   return null;

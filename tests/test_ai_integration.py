@@ -60,7 +60,7 @@ def integrated_chat(monkeypatch):
 
 
 def register_and_login(client, email):
-    credentials = {"email": email, "password": "test-only-password"}
+    credentials = {"email": email, "password": "test-only-password1"}
     signup = client.post("/auth/signup", json=credentials)
     assert signup.status_code == 201
     login = client.post("/auth/login", json=credentials)

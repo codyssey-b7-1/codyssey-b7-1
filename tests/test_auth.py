@@ -66,9 +66,23 @@ def test_signup_rejects_malformed_email(email):
     assert response.status_code == 422
 
 
-def test_signup_rejects_password_over_72_bytes():
-    response = TestClient(app).post("/auth/signup", json={"email": "a@b.com", "password": "가" * 30})
+@pytest.mark.parametrize("password", [
+    "abcdefgh",  # 숫자 없음
+    "12345678",  # 영문 없음
+    "비밀번호abc123",  # 한글
+    "pw 123456",  # 공백
+    "pw12345",  # 7자
+    "a1" + "x" * 63,  # 65자
+])
+def test_signup_rejects_password_against_rule(password):
+    response = TestClient(app).post("/auth/signup", json={"email": "a@b.com", "password": password})
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("password", ["pw123456", "abc!@#123", "a1" + "x" * 62])
+def test_signup_accepts_password_matching_rule(client, password):
+    c, _ = client
+    assert _signup(c, password=password).status_code == 201
 
 
 def test_token_roundtrip():
