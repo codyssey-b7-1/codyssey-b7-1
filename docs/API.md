@@ -34,7 +34,7 @@
 | 429 | `TOO_MANY_ATTEMPTS` | 로그인 실패가 너무 많아 잠시 잠김 |
 | 401 | `UNAUTHORIZED` | 토큰 없음·만료, 또는 토큰의 사용자가 DB에 없음 |
 | 404 | `NOT_FOUND` | 없는 세션 또는 남의 세션 |
-| 422 | `INVALID_INPUT` | 빈 질문, 500자 초과 등 |
+| 422 | `INVALID_INPUT` | 빈 질문, 500자 초과, 가입 비밀번호 규칙 위반 등 |
 | 502 | `AI_ERROR` | AI API 실패 |
 | 504 | `AI_TIMEOUT` | AI API 시간 초과 |
 | 500 | `DB_ERROR` | 세션·메시지 저장 실패 (저장 내용은 되돌림) |
