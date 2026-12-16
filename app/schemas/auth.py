@@ -1,6 +1,10 @@
+import re
+
 from pydantic import BaseModel, Field, field_validator
 
 BCRYPT_MAX_BYTES = 72  # bcrypt가 받는 비밀번호 최대 길이(바이트)
+# 영문 1개 이상 + 숫자 1개 이상, 공백을 뺀 ASCII 문자(!부터 ~까지)만 허용
+PASSWORD_PATTERN = re.compile(r"(?=.*[A-Za-z])(?=.*[0-9])[!-~]+")
 
 
 def normalize_email(value: str) -> str:
@@ -24,10 +28,10 @@ class SignupRequest(BaseModel):
 
     @field_validator("password")
     @classmethod
-    def fits_bcrypt(cls, value: str) -> str:
-        # 64는 글자 수 제한이다. 한글은 글자당 3바이트라 64자 안이어도 72바이트를 넘을 수 있다.
-        if len(value.encode()) > BCRYPT_MAX_BYTES:
-            raise ValueError("password too long in bytes")
+    def valid_password(cls, value: str) -> str:
+        # ASCII는 글자당 1바이트라 64자 제한만으로 bcrypt의 72바이트를 넘지 않는다.
+        if not PASSWORD_PATTERN.fullmatch(value):
+            raise ValueError("invalid password")
         return value
 
 
